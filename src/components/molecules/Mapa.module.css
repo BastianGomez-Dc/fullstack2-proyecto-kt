@@ -1,0 +1,193 @@
+/* Mapa de Leaflet (molecules/MapaLeaflet) y su reemplazo mientras carga o si falla (molecules/Mapa). */
+
+.mapa {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* Alto fijo y reservado desde antes de cargar: el mapa no empuja el contenido al aparecer */
+.lienzo,
+.reemplazo {
+  --alto-mapa: clamp(16rem, 45vw, 22rem);
+
+  position: relative;
+  height: var(--alto-mapa);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-md);
+  overflow: hidden;
+}
+
+.lienzo[data-alto="compacto"],
+.reemplazo[data-alto="compacto"] {
+  --alto-mapa: clamp(14rem, 38vw, 18rem);
+}
+
+/* Leaflet usa z-index de hasta 1000 en paneles y controles: se encierran en su propio contexto de
+   apilamiento para que no tapen el encabezado fijo (z-index 50) ni los avisos al desplazarse. */
+.lienzo {
+  isolation: isolate;
+}
+
+.contenedor {
+  width: 100%;
+  height: 100%;
+  font-family: var(--fuente);
+  background: var(--color-superficie-alt);
+}
+
+/* El contenedor de Leaflet recibe el foco del teclado: mismo anillo que el resto de la app */
+.contenedor:focus-visible {
+  outline: 3px solid var(--color-primario);
+  outline-offset: -3px;
+}
+
+/* Las teselas son <img>: ninguna regla global debe limitarlas (p. ej. un `img { max-width: 100% }`) */
+.contenedor :global(.leaflet-tile),
+.contenedor :global(.leaflet-marker-icon),
+.contenedor :global(.leaflet-marker-shadow) {
+  max-width: none;
+  max-height: none;
+}
+
+/* Los controles de Leaflet son <a>; el reset de la app no los toca, pero se igualan la fuente y el foco */
+.contenedor :global(.leaflet-control-zoom a) {
+  font-family: var(--fuente);
+  color: var(--color-primario-fuerte);
+}
+
+.contenedor :global(.leaflet-control-zoom a:focus-visible) {
+  outline: 3px solid var(--color-primario);
+  outline-offset: 0;
+}
+
+.contenedor :global(.leaflet-control-attribution) {
+  font-size: 0.6875rem;
+}
+
+.contenedor :global(.leaflet-control-attribution a) {
+  color: var(--color-primario-fuerte);
+}
+
+.contenedor :global(.leaflet-popup-content) {
+  margin: 0.75rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-texto);
+}
+
+.contenedor :global(.leaflet-popup-content strong) {
+  color: var(--color-primario-fuerte);
+}
+
+/* Círculo del radio de asistencia: colores de los tokens (el atributo SVG no admite var()) */
+.radio,
+.radioSeleccionado {
+  stroke: var(--color-primario);
+  fill: var(--color-primario);
+  fill-opacity: 0.12;
+}
+
+.radioSeleccionado {
+  stroke: var(--color-primario-fuerte);
+  fill: var(--color-acento);
+  fill-opacity: 0.28;
+}
+
+/* Mira al centro del mapa, visible mientras el mapa o su barra tienen el foco (modo edición) */
+.mira {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1000;
+  width: 28px;
+  height: 28px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: opacity var(--duracion-rapida);
+}
+
+.mira::before,
+.mira::after {
+  position: absolute;
+  content: "";
+  background: var(--color-primario-fuerte);
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.mira::before {
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  transform: translateY(-50%);
+}
+
+.mira::after {
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 100%;
+  transform: translateX(-50%);
+}
+
+.mapa:focus-within .mira {
+  opacity: 1;
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.barra p {
+  flex: 1 1 16rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-texto-suave);
+}
+
+.barra kbd {
+  padding: 0 0.3rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--color-superficie-alt);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: 4px;
+}
+
+/* Mientras se descarga Leaflet o si no se pudo cargar */
+.reemplazo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-texto-suave);
+  background: var(--color-superficie-alt);
+  border-style: dashed;
+}
+
+.reemplazo[role="status"] svg {
+  animation: latir 1.2s ease-in-out infinite;
+}
+
+@keyframes latir {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (max-width: 480px) {
+  .barra button {
+    width: 100%;
+  }
+}

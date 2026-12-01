@@ -37,15 +37,15 @@ src/
   main.tsx              # <AuthProvider> + <App />
   App.tsx               # <Router base=BASE_URL> + Header + Switch de rutas + RequireAuth
   index.css             # tokens, reset de elementos (@layer base) y utilidades globales
-  api/                  # clients HTTP tipados: client.ts, registro.ts, cursos.ts, notifications.ts
+  api/                  # clients HTTP tipados: client.ts, registro.ts, cursos.ts, eventos.ts, notifications.ts
   auth/                 # cognito.ts (Amplify SRP)
   contexts/             # AuthContext.tsx (AuthProvider + useAuth)
-  hooks/                # useDocumentTitle.ts
-  utils/                # funciones puras: curso.ts, telefono.ts, notificaciones.ts
+  hooks/                # useDocumentTitle.ts, useGeolocalizacion.ts
+  utils/                # funciones puras: curso.ts, evento.ts, telefono.ts, notificaciones.ts
   components/
     atoms/              # Icon, Logo, Button*, Input*
-    molecules/          # Alerta, BotonEnvio, Card, Dialogo, PassCard, Form.module.css
-    organisms/          # Header, Footer, CursoForm, Menu*
+    molecules/          # Alerta, BotonEnvio, Card, Dialogo, PassCard, Mapa (+ MapaLeaflet, diferido), Form.module.css
+    organisms/          # Header, Footer, CursoForm, SesionesCurso, SesionForm, Menu*
     templates/          # AuthLayout, RequireAuth
   pages/
     home/ (Home + UltimosCursos)  login/  register/  cursos/  notifications/  not-found/
@@ -79,6 +79,10 @@ En [`docs/`](./docs/README.md):
 13. **ALCANCE** (RF/RNF, casos de uso, flujos)
 14. **MOCKUPS** (vistas, estados y trazabilidad)
 
+## Sesiones con mapa y geolocalización
+
+En `/cursos`, el botón **Sesiones** de cada curso muestra sus sesiones (`GET /api/cursos/{id}/eventos`) con fecha y hora de Santiago, recinto, dirección, cupos y el **radio de asistencia**, sobre un mapa **Leaflet + OpenStreetMap** (con su atribución). `ADMINISTRADOR` y `COORDINADOR` crean y editan sesiones (`POST`/`PUT /api/cursos/{id}/eventos`) eligiendo el punto con clic o arrastre, con el teclado, escribiendo o pegando coordenadas, o con **«Usar mi ubicación»** (`navigator.geolocation`, requiere HTTPS o localhost). La app Android valida la asistencia por GPS contra ese punto y radio. Leaflet se descarga solo al abrir un mapa (no está en el paquete de la portada). Detalle en [docs/10-mantenedor-cursos.md](./docs/10-mantenedor-cursos.md#sesiones-con-ubicación).
+
 ## Autenticación (estado real)
 
 El login **no usa OIDC Hosted UI ni `react-oidc-context`**: `src/auth/cognito.ts` configura Amplify v6 y llama a `signIn` con **USER_SRP_AUTH** (la contraseña nunca viaja en texto plano). `obtenerSesion()` obtiene `accessToken` + `idToken`; el contexto guarda el **access token** como `token` y deriva `nombre`/`rol` de los claims del ID token (`cognito:groups`). El backend recibe `Authorization: Bearer <access token>` en las rutas `/api/*`.
@@ -88,8 +92,8 @@ Registro, confirmación y reenvío **sí pasan por el backend** (`POST /api/auth
 ## Tests y cobertura
 
 ```bash
-npm test               # 84 pruebas: API/auth/utils + RTL (componentes, páginas, guard, App/404)
-npm run test:coverage  # V8: 65,44% líneas / 64,54% sentencias, umbral 30% superado
+npm test               # 143 pruebas: API/auth/utils + RTL (componentes, páginas, guard, App/404, sesiones con mapa simulado)
+npm run test:coverage  # V8: 76,35% líneas / 75,32% sentencias, umbral 30% superado
 ```
 
 Los tests de API usan `fetch` simulado y los de componentes jsdom con mocks controlados: **no hay red ni Cognito real**. El reporte queda en `coverage/` (`lcov-report/index.html`, `coverage-summary.json`, `lcov.info`).

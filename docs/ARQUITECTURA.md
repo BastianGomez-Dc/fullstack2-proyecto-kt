@@ -11,10 +11,10 @@ La rúbrica pide capas como *hooks, contexts, clients, components, pages, utils*
 |---|---|---|
 | `pages` | `src/pages/**` | Vistas ruteadas con Wouter en `App.tsx`: `home/Home` (+ `home/UltimosCursos`), `login/Login`, `register/Register`, `cursos/Cursos`, `notifications/Notifications`, `not-found/NotFound` |
 | `components` | `src/components/{atoms,molecules,organisms,templates}` | UI reutilizable clasificada con Atomic Design (ver C3) |
-| `hooks` | `src/hooks/` | `useDocumentTitle.ts` (hook propio). `useAuth` se exporta junto al contexto |
+| `hooks` | `src/hooks/` | `useDocumentTitle.ts` y `useGeolocalizacion.ts` (envuelve `navigator.geolocation` con mensajes claros). `useAuth` se exporta junto al contexto |
 | `contexts` | `src/contexts/` | `AuthContext.tsx`: `AuthProvider` + `useAuth` (token, usuario, `isReady`, `iniciarSesion`, `cerrarSesion`) |
-| `clients` | `src/api/` (se conserva el nombre `api`) | `client.ts` (`apiRequest`, `ApiError`) y clientes tipados `registro.ts`, `cursos.ts`, `notifications.ts` |
-| `utils` | `src/utils/` | Funciones puras, sin HTTP ni React: `curso.ts` (validación, fechas, duración, orden), `telefono.ts` (E.164), `notificaciones.ts` (formato del historial) |
+| `clients` | `src/api/` (se conserva el nombre `api`) | `client.ts` (`apiRequest`, `ApiError`) y clientes tipados `registro.ts`, `cursos.ts`, `eventos.ts`, `notifications.ts` |
+| `utils` | `src/utils/` | Funciones puras, sin HTTP ni React: `curso.ts` (validación, fechas, duración, orden), `evento.ts` (sesiones: validación, hora de Santiago ↔ epoch, coordenadas), `telefono.ts` (E.164), `notificaciones.ts` (formato del historial) |
 | Servicio de identidad | `src/auth/` | `cognito.ts`: Amplify v6 (SRP), mensajes de error y claims → `Usuario` |
 
 Dependencias: `pages` usa `components`, `hooks`, `contexts`, `api` y `utils`; `contexts` usa `auth`; los clientes de `api` usan `api/client.ts`. `utils` no depende de otras capas salvo **tipos** (`utils/curso.ts` importa `type Curso` de `api/cursos.ts`). `mensajeDeRegistro` se queda en `api/registro.ts` porque traduce el `ApiError` del cliente HTTP.
@@ -26,6 +26,7 @@ Dependencias: `pages` usa `components`, `hooks`, `contexts`, `api` y `utils`; `c
 | `api/client.ts` | `ApiRequestOptions` (`method`, `body`, `token`, `signal`) | `Promise<T>` genérico; errores como `ApiError` (`status` + mensaje) |
 | `api/registro.ts` | `DatosRegistro`, `ConfirmarRegistroRequest`, `ReenviarCodigoRequest` | `UsuarioRegistrado`; confirmar/reenviar → `void` (204) |
 | `api/cursos.ts` | `CursoCreateRequest`, `CursoUpdateRequest` (`Partial`) | `Curso` / `Curso[]` (`listarCursos`, `listarCursosRecientes`, `obtenerCurso`, `crearCurso`, `editarCurso`); `desactivarCurso` → `void` |
+| `api/eventos.ts` | `EventoRequest` (completo en POST y PUT) | `Evento` / `Evento[]` (`listarEventos`, `crearEvento`, `editarEvento`), validados con `esEvento` → `ApiError(502)` si llega otra forma |
 | `api/notifications.ts` | `ManualNotificationRequest` (`roles: Rol[]`) | `NotificationResponse`; `HistorialResponse` = `HistorialItem[]` |
 
 Las respuestas de notificaciones se validan en tiempo de ejecución (`esNotificationResponse`, `esHistorialItem`): si el backend devuelve otra forma, el cliente lanza `ApiError(502)` en vez de propagar datos mal tipados.
@@ -139,8 +140,8 @@ flowchart TD
 | Nivel | Componentes | Responsabilidad |
 |---|---|---|
 | `atoms` | `Icon`, `Logo`, `Button`, `Input` | Piezas indivisibles sin estado de negocio. `Logo` usa Tailwind. `Button`/`Input` son ejemplos de la guía 03 y no se usan en las páginas. |
-| `molecules` | `Alerta`, `BotonEnvio`, `Card`, `Dialogo`, `PassCard` | Grupos simples. `Alerta` y `Card` usan Tailwind; `Dialogo` envuelve el `<dialog>` nativo (detalle, desactivar y descartar cambios); `Form.module.css` lo comparten `BotonEnvio`, `Login` y `Register`. `Card` es ejemplo sin uso. |
-| `organisms` | `Header`, `Footer`, `CursoForm`, `Menu` | Bloques con navegación, sesión o formularios completos. `Footer` usa Tailwind. `Menu` es ejemplo sin uso. |
+| `molecules` | `Alerta`, `BotonEnvio`, `Card`, `Dialogo`, `PassCard`, `Mapa`, `MapaLeaflet` | Grupos simples. `Mapa` carga `MapaLeaflet` (Leaflet + teselas OpenStreetMap) con `React.lazy`. `Alerta` y `Card` usan Tailwind; `Dialogo` envuelve el `<dialog>` nativo (detalle, desactivar y descartar cambios); `Form.module.css` lo comparten `BotonEnvio`, `Login` y `Register`. `Card` es ejemplo sin uso. |
+| `organisms` | `Header`, `Footer`, `CursoForm`, `SesionesCurso`, `SesionForm`, `Menu` | Bloques con navegación, sesión o formularios completos. `Footer` usa Tailwind. `Menu` es ejemplo sin uso. |
 | `templates` | `AuthLayout`, `RequireAuth` | Estructura de pantalla (login/registro) y guard de ruta reutilizable. `RequireAuth` usa Tailwind. |
 
 Los componentes con CSS Module lo tienen junto al `.tsx`; los migrados a Tailwind (`Logo`, `Alerta`, `Card`, `Footer`, `RequireAuth`) ya no tienen CSS Module. La reclasificación por niveles **no cambió markup, estilos ni comportamiento**; los ejemplos sin uso se clasificaron, no se eliminaron.
@@ -251,12 +252,14 @@ El endpoint es público: el backend acota `limite` entre 1 y 12 y excluye los cu
 
 Tras el guard, `Cursos` carga `listarCursos(token)`. Todos los roles ven la tabla y el **diálogo de detalle**; el administrador además crea y edita con `CursoForm` (se descarga aparte con `React.lazy`) y desactiva tras confirmar en un **diálogo** (`molecules/Dialogo`, `<dialog>` nativo). Las acciones de administrador se ocultan para otros roles, pero **la autorización efectiva la aplica el backend**. El formulario valida con `validarCurso` (`utils/curso.ts`) las mismas reglas que el backend; entre ellas, **la fecha de término debe ser igual o posterior a la de inicio** (el calendario de término usa `min`, el error aparece apenas ambas fechas están elegidas y el envío se bloquea; el backend responde 400 si llegara una fecha invertida).
 
+**Sesiones con mapa:** el botón «Sesiones» de cada curso (o «Ver sesiones» en el detalle) abre `organisms/SesionesCurso` (descarga diferida): lista las sesiones (`GET /cursos/{id}/eventos`) con fecha y hora de `America/Santiago`, recinto, dirección, cupos y radio, y un mapa con el punto y el círculo de cada una. `ADMINISTRADOR` y `COORDINADOR` crean y editan (`POST`/`PUT`) con `SesionForm`: punto elegido con clic o arrastre en el mapa, «Marcar el centro del mapa» (teclado), coordenadas escritas o pegadas, o «Usar mi ubicación» (`useGeolocalizacion`, alta precisión y tiempo límite). La app Android valida la asistencia por GPS contra ese punto y radio. Leaflet y su CSS van en un fragmento aparte (`MapaLeaflet`), fuera del paquete de la portada.
+
 `Notifications` exige rol `ADMINISTRADOR` en la UI, envía `enviarNotificacionManual({titulo,cuerpo,roles}, token)` y consulta `getHistorial(token)`.
 
 **Historial:** `getHistorial(token): Promise<HistorialResponse>` (`HistorialItem[]`). `HistorialItem` copia el record `HistorialItem` de `NotificationController` en el backend: `id`, `titulo`, `cuerpo`, `roles` (vacío o `null` = todos los usuarios activos), `enviadoEn` (`LocalDateTime` sin zona) y `dispositivosEnviados`. El cliente valida cada registro y lanza `ApiError(502)` si no cumple el contrato. La UI muestra cada envío con fecha y hora (`utils/notificaciones.ts`), destinatarios y dispositivos. **El backend hoy devuelve siempre `[]`** (no hay tabla de historial), así que en uso real se ve «Aún no hay notificaciones en el historial»; la lista se prueba con datos simulados.
 
 ## Pruebas y evidencia
 
-- `npm test` → Vitest, **84 pruebas en 16 archivos**: 39 unitarias en entorno `node` con `fetch` simulado (`auth`, `cognito`, `cursos`, `registro`, `notifications`, `curso-validacion`, `telefono`, `notificaciones-formato`) y 45 de componentes con jsdom + React Testing Library (`app`/404, `login`, `require-auth`, `curso-form`, `cursos-page`, `ultimos-cursos`, `notifications-page`, `componentes-tailwind`). Los mocks son controlados: sin red ni Cognito real.
-- `npm run test:coverage` → V8, salida `text`, `json-summary` y `lcov` en `coverage/`. Umbral global 30% en líneas, sentencias, funciones y ramas; resultado real: 65,44% líneas / 64,54% sentencias / 65,56% funciones / 68,07% ramas.
+- `npm test` → Vitest, **143 pruebas en 24 archivos** (corte 01-12-2026; se sumaron `eventos`, `evento-utils`, `use-geolocalizacion`, `mapa`, `mapa-leaflet`, `sesion-form`, `sesiones-curso` y `cursos-sesiones`, con Leaflet simulado). Corte anterior: 84 pruebas en 16 archivos: 39 unitarias en entorno `node` con `fetch` simulado (`auth`, `cognito`, `cursos`, `registro`, `notifications`, `curso-validacion`, `telefono`, `notificaciones-formato`) y 45 de componentes con jsdom + React Testing Library (`app`/404, `login`, `require-auth`, `curso-form`, `cursos-page`, `ultimos-cursos`, `notifications-page`, `componentes-tailwind`). Los mocks son controlados: sin red ni Cognito real.
+- `npm run test:coverage` → V8, salida `text`, `json-summary` y `lcov` en `coverage/`. Umbral global 30% en líneas, sentencias, funciones y ramas; resultado real: 76,35% líneas / 75,32% sentencias / 76,56% funciones / 75,07% ramas (antes de las sesiones: 65,44% / 64,54% / 65,56% / 68,07%).
 - `npm run lint` (oxlint) y `npm run build` (`tsc -b && vite build`) sin errores.

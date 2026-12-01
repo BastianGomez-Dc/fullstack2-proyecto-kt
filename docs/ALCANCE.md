@@ -23,6 +23,7 @@
 | RF-15 | Autenticación/control de acceso **real** en el backend por endpoint | Fuera de este repo | La SPA envía Bearer; la autoridad la aplica el backend (ver `docs/07`) |
 | RF-16 | Persistencia offline, cola de sincronización y MVVM Android | Backlog / otro repo | No existe en este repositorio (`docs/08`, `docs/11`) |
 | RF-17 | Últimos cursos en el inicio: la portada muestra los 3 cursos activos más recientes desde el endpoint público `GET /api/cursos/recientes?limite=3`, con estados de carga, vacío y error con reintento; «Inscribirme» (visitante → `/register`) o «Ver detalles» (autenticado → `/cursos`) | Implementado | `pages/home/UltimosCursos.tsx`, `api/cursos.ts` (`listarCursosRecientes`, sin token); tests `tests/ultimos-cursos.test.tsx`, `tests/cursos.test.ts` |
+| RF-19 | Sesiones con mapa y geolocalización: cada curso lista sus sesiones (fecha y hora de Santiago, recinto, dirección, cupos, radio) con un mapa OpenStreetMap; `ADMINISTRADOR` y `COORDINADOR` las crean y editan eligiendo el punto en el mapa, con coordenadas o con «Usar mi ubicación», y el radio en que la app acepta la asistencia por GPS | Implementado | `organisms/SesionesCurso.tsx`, `organisms/SesionForm.tsx`, `molecules/Mapa.tsx` + `MapaLeaflet.tsx`, `hooks/useGeolocalizacion.ts`, `api/eventos.ts`, `utils/evento.ts`; tests `tests/eventos.test.ts`, `tests/evento-utils.test.ts`, `tests/use-geolocalizacion.test.tsx`, `tests/sesion-form.test.tsx`, `tests/sesiones-curso.test.tsx`, `tests/cursos-sesiones.test.tsx`, `tests/mapa*.test.tsx` |
 | RF-18 | Validación de fechas del curso: la fecha de término debe ser igual o posterior a la de inicio (el mismo día es válido) | Implementado | `utils/curso.ts` (`validarCurso`), `organisms/CursoForm.tsx` (`min` en el calendario, error en línea y envío bloqueado); el backend repite la regla (400). Tests `tests/curso-validacion.test.ts`, `tests/curso-form.test.tsx` |
 
 ## Requisitos no funcionales (RNF)
@@ -59,6 +60,7 @@
 | CU-10 | Visitante / rol incorrecto | Acceder a ruta protegida | `RequireAuth` redirige a `/login`; `Notifications` muestra «Acceso denegado» al rol no admin |
 | CU-11 | Cualquiera | Visitar ruta desconocida | Vista 404 |
 | CU-12 | Cualquiera | Ver los últimos cursos en el inicio | Hasta 3 cursos recientes sin iniciar sesión; si falla, mensaje e «Intentar de nuevo»; «Inscribirme» lleva a crear cuenta |
+| CU-14 | Administrador / Coordinador | Programar o editar una sesión de un curso | Formulario validado con los límites del backend; punto por clic, arrastre, teclado o GPS del navegador; errores del backend (p. ej. 409 curso finalizado) en el formulario |
 | CU-13 | Administrador | Ingresar un periodo inválido al crear o editar un curso | El calendario no ofrece días anteriores al inicio; si la fecha de término queda antes, se muestra «La fecha de término no puede ser anterior al inicio (…)» y no se envía |
 
 ## Flujos principales
@@ -112,8 +114,9 @@ flowchart LR
 | Rol (`cognito:groups`) | Header | Inicio: últimos cursos | `/cursos` | `/notifications` | Acciones admin |
 |---|---|---|---|---|---|
 | Sin sesión | Ingresar / Crear cuenta | «Inscribirme» → `/register` | Redirige a `/login` | Redirige a `/login` | No |
-| `BENEFICIARIO` / `COORDINADOR` / `VOLUNTARIO` | Enlace «Cursos» | «Ver detalles» → `/cursos` | Lista y detalle | «Acceso denegado» | No |
-| `ADMINISTRADOR` | «Gestión de cursos» + «Notificaciones» | «Ver detalles» → `/cursos` | Lista + crear/editar/desactivar | Panel de envío + historial | Sí (UI); el backend vuelve a autorizar |
+| `BENEFICIARIO` / `VOLUNTARIO` | Enlace «Cursos» | «Ver detalles» → `/cursos` | Lista, detalle y sesiones (consulta) | «Acceso denegado» | No |
+| `COORDINADOR` | Enlace «Cursos» | «Ver detalles» → `/cursos` | Lista, detalle y sesiones: crear/editar sesiones | «Acceso denegado» | Solo sesiones |
+| `ADMINISTRADOR` | «Gestión de cursos» + «Notificaciones» | «Ver detalles» → `/cursos` | Lista + crear/editar/desactivar + sesiones | Panel de envío + historial | Sí (UI); el backend vuelve a autorizar |
 
 > El guard `RequireAuth` admite `roles` opcionales (probado con rol incorrecto) pero en `App.tsx` se usa sin `roles` para conservar el mensaje de acceso denegado del panel. La autorización real **siempre** la aplica el backend.
 

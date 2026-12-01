@@ -30,10 +30,26 @@ El frontend envía el JWT de Cognito mediante el cliente HTTP común. La comprob
 
 Desactivar un curso lo marca como `FINALIZADO`; el endpoint de listado ya excluye ese estado, por lo que el curso deja de aparecer en el catálogo móvil sin borrar sus eventos, inscripciones ni asistencias.
 
+## Sesiones con ubicación
+
+Cada curso tiene sesiones (eventos) con fecha, cupos y **lugar**: latitud, longitud y un radio en metros. La app Android usa ese punto y radio para validar la asistencia con el GPS del teléfono (`VALIDO` / `FUERA_DE_RADIO` / `SIN_UBICACION`) y el servidor recalcula la distancia; la web es donde se define dónde ocurre cada sesión.
+
+| Acción | Método y ruta | Permiso |
+|---|---|---|
+| Listar sesiones del curso (por fecha) | `GET /api/cursos/{cursoId}/eventos` | Cualquier usuario autenticado |
+| Crear sesión | `POST /api/cursos/{cursoId}/eventos` (409 si el curso está finalizado) | `ADMINISTRADOR` o `COORDINADOR` |
+| Editar sesión | `PUT /api/cursos/{cursoId}/eventos/{eventoId}` | `ADMINISTRADOR` o `COORDINADOR` |
+
+- [x] Botón «Sesiones» en cada curso (y «Ver sesiones» en el detalle): `organisms/SesionesCurso`, descargado aparte. Lista nombre, fecha y hora en `America/Santiago`, recinto, dirección, cupos/quórum y radio, junto a un mapa con el punto y el círculo de cada sesión («Ver en el mapa» la destaca).
+- [x] `organisms/SesionForm` con todos los campos de `EventoRequest` y los mismos límites que el backend (`utils/evento.ts`). La fecha usa `datetime-local` interpretado como hora de Santiago y se envía en milisegundos epoch UTC; al editar sin tocarla se conserva el valor exacto.
+- [x] Ubicación: clic en el mapa o arrastre del marcador, «Marcar el centro del mapa» (teclado: flechas y +/-), latitud/longitud escritas (punto o coma decimal) o pegadas como par, y «Usar mi ubicación» (`hooks/useGeolocalizacion`: alta precisión, 15 s de límite, mensajes para permiso denegado, ubicación no disponible, tiempo agotado y navegador sin soporte). Centro por defecto: Santiago (-33.4489, -70.6693).
+- [x] Mapa: Leaflet + `react-leaflet` con teselas de OpenStreetMap y su atribución. Los íconos del marcador se importan explícitamente (con un bundler Leaflet no los encuentra) y Leaflet con su CSS viaja en un fragmento diferido (`molecules/MapaLeaflet`), no en el paquete de la portada. El mapa se aísla en su propio contexto de apilamiento para no tapar el encabezado fijo.
+- [x] Pruebas con Leaflet simulado: cliente HTTP, conversión de fechas, validación, hook de geolocalización (éxito, denegado, no disponible, tiempo agotado, sin soporte), formulario, panel y visibilidad por rol.
+
 ## Verificación
 
 ```bash
-npm test       # 84 pruebas aprobadas en el corte vigente (20 en el corte original de esta guía)
+npm test       # 143 pruebas aprobadas en el corte vigente (84 antes de las sesiones; 20 en el corte original de esta guía)
 npm run build  # TypeScript y build de producción correctos
 npm run lint   # sin errores
 ```

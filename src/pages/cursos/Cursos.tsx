@@ -33,6 +33,15 @@ const precargarFormulario = () => {
   void cargarFormulario();
 };
 
+// Las sesiones (con su mapa de Leaflet) también se descargan aparte, solo al abrirlas
+const cargarSesiones = () => import("../../components/organisms/SesionesCurso");
+const SesionesCurso = lazy(cargarSesiones);
+const precargarSesiones = () => {
+  void cargarSesiones();
+};
+
+const ROLES_GESTION_SESIONES = ["ADMINISTRADOR", "COORDINADOR"];
+
 const DURACION_AVISO_MS = 4000;
 const FILAS_ESQUELETO = [1, 2, 3];
 const COLUMNAS_ESQUELETO = [1, 2, 3, 4, 5];
@@ -48,6 +57,8 @@ const EstadoBadge = ({ estado }: { estado: EstadoCurso }) => (
 const Cursos = () => {
   const { token, usuario, isAuthenticated, isReady } = useAuth();
   const esAdministrador = usuario?.rol === "ADMINISTRADOR";
+  // Crear y editar sesiones (fecha, lugar y radio de asistencia) también lo puede hacer un coordinador
+  const puedeGestionarSesiones = ROLES_GESTION_SESIONES.includes(usuario?.rol ?? "");
   const [cursos, setCursos] = useState<Curso[]>([]);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
@@ -61,6 +72,7 @@ const Cursos = () => {
   const [cursoADesactivar, setCursoADesactivar] = useState<Curso | null>(null);
   const [desactivando, setDesactivando] = useState(false);
   const [errorDesactivar, setErrorDesactivar] = useState<string | null>(null);
+  const [cursoSesiones, setCursoSesiones] = useState<Curso | null>(null);
   const tituloListaRef = useRef<HTMLHeadingElement>(null);
 
   useDocumentTitle("Gestión de cursos");
@@ -119,6 +131,16 @@ const Cursos = () => {
     enfocarListado();
   };
 
+  const abrirSesiones = (curso: Curso) => {
+    setCursoDetalle(null);
+    setCursoSesiones(curso);
+  };
+
+  const cerrarSesiones = () => {
+    setCursoSesiones(null);
+    enfocarListado();
+  };
+
   const guardarCurso = async (datos: CursoCreateRequest) => {
     if (!token) return;
     setGuardando(true);
@@ -136,6 +158,8 @@ const Cursos = () => {
           ),
         );
         setResaltadoId(finalizado ? null : actualizado.id);
+        // El panel de sesiones abierto muestra el título nuevo; si el curso salió del listado, se cierra
+        setCursoSesiones((actual) => (actual?.id === actualizado.id ? (finalizado ? null : actualizado) : actual));
         setAviso(
           finalizado
             ? `«${actualizado.titulo}» quedó finalizado y salió del listado.`
@@ -170,6 +194,7 @@ const Cursos = () => {
       await desactivarCurso(curso.id, token);
       setCursos((actuales) => actuales.filter((actual) => actual.id !== curso.id));
       setCursoFormulario((actual) => (actual?.id === curso.id ? undefined : actual));
+      setCursoSesiones((actual) => (actual?.id === curso.id ? null : actual));
       setCursoADesactivar(null);
       setAviso(`Se desactivó «${curso.titulo}».`);
     } catch (error) {
@@ -225,8 +250,10 @@ const Cursos = () => {
             <h1>Gestión de cursos</h1>
             <p>
               {esAdministrador
-                ? "Crea, edita y desactiva los cursos de la comunidad."
-                : "Consulta los cursos activos y sus detalles."}
+                ? "Crea, edita y desactiva los cursos de la comunidad, y define dónde se realiza cada sesión."
+                : puedeGestionarSesiones
+                  ? "Consulta los cursos activos y programa sus sesiones con su ubicación."
+                  : "Consulta los cursos activos y sus detalles."}
             </p>
           </div>
           {esAdministrador && (
@@ -279,6 +306,26 @@ const Cursos = () => {
               sugerencias={sugerencias}
               onGuardar={guardarCurso}
               onCancelar={cerrarFormulario}
+            />
+          </Suspense>
+        )}
+
+        {cursoSesiones && (
+          <Suspense
+            fallback={
+              <p className={styles.formularioCargando} role="status">
+                <span className={botones.spinner} aria-hidden="true" />
+                Cargando sesiones…
+              </p>
+            }
+          >
+            <SesionesCurso
+              key={cursoSesiones.id}
+              curso={cursoSesiones}
+              token={token}
+              puedeGestionar={puedeGestionarSesiones}
+              onCerrar={cerrarSesiones}
+              onAviso={setAviso}
             />
           </Suspense>
         )}
@@ -408,6 +455,17 @@ const Cursos = () => {
                               <Icon nombre="ojo" tamano={16} />
                               Ver
                             </button>
+                            <button
+                              type="button"
+                              className={`${botones.boton} ${botones.texto} ${botones.compacto}`}
+                              onPointerEnter={precargarSesiones}
+                              onFocus={precargarSesiones}
+                              onClick={() => abrirSesiones(curso)}
+                              aria-label={`Sesiones de ${curso.titulo}`}
+                            >
+                              <Icon nombre="ubicacion" tamano={16} />
+                              Sesiones
+                            </button>
                             {esAdministrador && (
                               <>
                                 <button
@@ -457,6 +515,18 @@ const Cursos = () => {
             >
               Cerrar
             </button>
+            {cursoDetalle && (
+              <button
+                type="button"
+                className={`${botones.boton} ${esAdministrador ? botones.secundario : botones.primario}`}
+                onPointerEnter={precargarSesiones}
+                onFocus={precargarSesiones}
+                onClick={() => abrirSesiones(cursoDetalle)}
+              >
+                <Icon nombre="ubicacion" tamano={18} />
+                Ver sesiones
+              </button>
+            )}
             {esAdministrador && cursoDetalle && (
               <button
                 type="button"
