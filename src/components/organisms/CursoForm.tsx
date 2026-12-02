@@ -7,7 +7,7 @@ import {
 } from "../../api/cursos";
 import Dialogo from "../molecules/Dialogo";
 import Icon from "../atoms/Icon";
-import botones from "./Botones.module.css";
+import botones from "../atoms/Botones.module.css";
 import {
   ETIQUETAS_CAMPO,
   ETIQUETAS_ESTADO,

@@ -10,6 +10,11 @@
   max-width: 76rem;
 }
 
+/* Sin esto, un hijo de la grilla (la tabla) puede ensancharla y provocar desplazamiento lateral de la página */
+.contenido > * {
+  min-width: 0;
+}
+
 /* ---------- Encabezado ---------- */
 
 .encabezado {
@@ -99,8 +104,9 @@
 .avisoCerrar {
   display: inline-grid;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  margin: -0.375rem -0.25rem -0.375rem 0;
   place-items: center;
   color: inherit;
   background: transparent;
@@ -113,8 +119,7 @@
   background: rgba(6, 118, 71, 0.1);
 }
 
-.formularioCargando,
-.verificando {
+.formularioCargando {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -126,17 +131,9 @@
   border-radius: var(--radio-lg);
 }
 
-.verificando {
-  width: min(100% - 2rem, 38rem);
-  margin: 2rem auto;
-  border: 0;
-  background: transparent;
-}
-
 /* ---------- Sección del listado ---------- */
 
-.seccion,
-.acceso {
+.seccion {
   padding: clamp(1rem, 2.5vw, 1.5rem);
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
@@ -161,6 +158,10 @@
 
 .tituloLista h2 {
   font-size: 1.25rem;
+}
+
+.seccionEncabezado > button {
+  flex: none;
 }
 
 .cuenta {
@@ -203,7 +204,6 @@
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  white-space: nowrap;
   text-transform: uppercase;
   color: var(--color-texto-suave);
   background: var(--color-superficie-alt);
@@ -231,7 +231,7 @@
 }
 
 .celdaCurso {
-  min-width: 14rem;
+  min-width: 12rem;
 }
 
 .tituloCurso {
@@ -248,6 +248,15 @@
 .tituloCurso:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Pantallas táctiles: el título (abre el detalle) es un objetivo de al menos 44 px de alto */
+@media (pointer: coarse) {
+  .tituloCurso {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 .descripcionCorta {
@@ -282,6 +291,13 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.25rem;
+}
+
+/* Tabla de escritorio: las cuatro acciones del administrador van en 2 × 2 para que la tabla quepa sin desplazarse */
+.acciones[data-cantidad="4"] {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: end;
 }
 
 .estadoBadge {
@@ -364,8 +380,7 @@
   color: var(--color-texto-suave);
 }
 
-.vacioIcono,
-.accesoIcono {
+.vacioIcono {
   display: grid;
   width: 56px;
   height: 56px;
@@ -418,25 +433,6 @@
   color: var(--color-texto);
 }
 
-/* ---------- Acceso sin sesión ---------- */
-
-.acceso {
-  display: grid;
-  justify-items: center;
-  width: min(100% - 2rem, 38rem);
-  margin: 2rem auto;
-  text-align: center;
-}
-
-.acceso h1 {
-  font-size: 1.75rem;
-}
-
-.acceso p {
-  margin: 0.75rem 0 1.25rem;
-  color: var(--color-texto-suave);
-}
-
 /* ---------- Animaciones ---------- */
 
 @keyframes entrar {
@@ -468,12 +464,15 @@
   }
 }
 
-/* ---------- Responsive: en pantallas angostas cada curso es una tarjeta ---------- */
+/* ---------- Responsive: bajo 1200 px cada curso es una tarjeta ----------
+   La tabla necesita ~1100 px con las cuatro acciones del administrador. Bajo ese ancho, cada fila se
+   muestra como tarjeta (una, dos o tres columnas según el espacio) y nada se desplaza hacia el lado. */
 
-@media (max-width: 760px) {
+@media (max-width: 1199.98px) {
   .tablaContenedor {
     overflow: visible;
     border: 0;
+    border-radius: 0;
   }
 
   .tabla,
@@ -493,19 +492,23 @@
     clip: rect(0, 0, 0, 0);
   }
 
+  .tabla tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 0.75rem;
+  }
+
+  /* Tarjeta: las acciones quedan siempre al pie, aunque la tarjeta vecina sea más alta */
   .tabla tbody tr {
-    margin-bottom: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     padding: 1rem;
     border: 1px solid var(--color-borde);
     border-radius: var(--radio-md);
   }
 
-  .tabla tbody tr:last-child {
-    margin-bottom: 0;
-  }
-
-  .tabla td,
-  .tabla tbody tr:last-child td {
+  .tabla td {
     display: grid;
     grid-template-columns: 7.5rem minmax(0, 1fr);
     align-items: baseline;
@@ -513,6 +516,7 @@
     gap: 0.75rem;
     padding: 0.375rem 0;
     border: 0;
+    overflow-wrap: anywhere;
   }
 
   .tabla td[data-label]::before {
@@ -536,7 +540,7 @@
     display: none;
   }
 
-  .celdaCurso {
+  .tabla td.celdaCurso {
     min-width: 0;
     padding-bottom: 0.625rem;
   }
@@ -549,13 +553,19 @@
     max-width: none;
   }
 
-  .celdaAcciones {
-    margin-top: 0.5rem;
-    padding-top: 0.75rem !important;
-    border-top: 1px solid var(--color-borde) !important;
+  .periodo {
+    white-space: normal;
   }
 
-  .acciones {
+  .tabla td.celdaAcciones {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-borde);
+  }
+
+  .acciones,
+  .acciones[data-cantidad="4"] {
+    display: flex;
     flex-wrap: wrap;
     justify-content: flex-start;
   }
@@ -569,5 +579,13 @@
 
   .listaDetalle {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Teléfonos angostos: la columna de etiquetas cede espacio al dato */
+@media (max-width: 420px) {
+  .tabla td {
+    grid-template-columns: 6.25rem minmax(0, 1fr);
+    gap: 0.5rem;
   }
 }

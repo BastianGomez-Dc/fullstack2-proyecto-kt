@@ -1,11 +1,13 @@
 # 03 — Crear componentes
 
+> **Nota (2026-12-02):** `Button`, `Input`, `Card` y `Menu` eran ejemplos de esta guía que ninguna página usaba; se eliminaron del código. Sus fragmentos se mantienen abajo solo como referencia. El ejemplo real de la cadena completa es `Icon` (átomo) → `BotonEnvio` (molécula) → `LoginForm` (organismo) → `AuthLayout` (plantilla) → `Login` (página).
+
 ## 3.1. Convención del proyecto
 
-- Los componentes reutilizables viven en `src/components/` agrupados por nivel (Atomic Design): `atoms/`, `molecules/`, `organisms/` y `templates/`. Archivos capitalizados: `components/atoms/Button.tsx`.
+- Los componentes reutilizables viven en `src/components/` agrupados por nivel (Atomic Design): `atoms/`, `molecules/`, `organisms/` y `templates/`. Archivos capitalizados: `components/atoms/Icon.tsx`.
 - Estilos de una de estas dos formas (no ambas en el mismo elemento):
-  - **CSS Module** al lado del componente: `Button.module.css`.
-  - **Utilidades de Tailwind** en `className`, con los tokens de `index.css` como valores arbitrarios (`bg-[var(--color-primario)]`). Así están `Logo`, `Alerta`, `Card`, `Footer` y `RequireAuth`.
+  - **CSS Module** al lado del componente: `Dialogo.tsx` + `Dialogo.module.css`.
+  - **Utilidades de Tailwind** en `className`, con los tokens de `index.css` como valores arbitrarios (`bg-[var(--color-primario)]`). Así están `Logo`, `Alerta`, `Footer` y `RequireAuth`.
 - Props tipadas con `interface` o tipo inline.
 - `export default` del componente.
 

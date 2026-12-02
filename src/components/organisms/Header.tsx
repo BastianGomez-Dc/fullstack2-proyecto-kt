@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { Link, useLocation } from "wouter";
+import { ROLES_ADMINISTRACION, tieneRol } from "../../auth/roles";
 import { useAuth } from "../../contexts/AuthContext";
 import Icon from "../atoms/Icon";
 import Logo from "../atoms/Logo";
@@ -32,6 +33,8 @@ const Header = () => {
   const cerrarMenu = () => setAbierto(false);
   const actual = (ruta: string) => (ubicacion === ruta ? "page" : undefined);
   const nombreVisible = usuario?.nombre?.split(" ")[0] ?? usuario?.username ?? "Mi cuenta";
+  // Solo decide qué enlaces se muestran; la ruta /notifications también exige el rol (App.tsx)
+  const esAdministrador = isAuthenticated && tieneRol(usuario, ROLES_ADMINISTRACION);
 
   return (
     <header className={styles.encabezado}>
@@ -66,7 +69,7 @@ const Header = () => {
                   </a>
                 </li>
               ))}
-              {isAuthenticated && usuario?.rol === "ADMINISTRADOR" && (
+              {isAuthenticated && (
                 <li>
                   <Link
                     href="/cursos"
@@ -74,23 +77,11 @@ const Header = () => {
                     aria-current={actual("/cursos")}
                     onClick={cerrarMenu}
                   >
-                    Gestión de cursos
+                    {esAdministrador ? "Gestión de cursos" : "Cursos"}
                   </Link>
                 </li>
               )}
-              {isAuthenticated && usuario?.rol !== "ADMINISTRADOR" && (
-                <li>
-                  <Link
-                    href="/cursos"
-                    className={styles.enlace}
-                    aria-current={actual("/cursos")}
-                    onClick={cerrarMenu}
-                  >
-                    Cursos
-                  </Link>
-                </li>
-              )}
-              {isAuthenticated && usuario?.rol === "ADMINISTRADOR" && (
+              {esAdministrador && (
                 <li>
                   <Link
                     href="/notifications"
@@ -112,7 +103,7 @@ const Header = () => {
                   <span className={styles.avatar} aria-hidden="true">
                     {nombreVisible.charAt(0).toUpperCase()}
                   </span>
-                  <span>
+                  <span className={styles.nombre}>
                     <span className="sr-only">Sesión iniciada como </span>
                     {nombreVisible}
                   </span>
@@ -122,7 +113,7 @@ const Header = () => {
                   className={styles.botonSecundario}
                   onClick={() => {
                     cerrarMenu();
-                    cerrarSesion();
+                    void cerrarSesion();
                   }}
                 >
                   <Icon nombre="salir" tamano={18} />

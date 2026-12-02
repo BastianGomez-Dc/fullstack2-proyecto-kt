@@ -93,6 +93,15 @@
   cursor: pointer;
 }
 
+/* Pantallas táctiles: cada enlace del resumen (lleva al campo con error) mide al menos 44 px */
+@media (pointer: coarse) {
+  .resumen button {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 /* ---------- Grupos y campos ---------- */
 
 .cuerpo,

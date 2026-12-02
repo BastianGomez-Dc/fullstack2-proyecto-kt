@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "wouter";
 import { ApiError } from "../../api/client";
 import {
   crearCurso,
@@ -10,8 +9,9 @@ import {
   type CursoCreateRequest,
   type EstadoCurso,
 } from "../../api/cursos";
+import { ROLES_ADMINISTRACION, ROLES_GESTION_SESIONES, tieneRol } from "../../auth/roles";
 import { useAuth } from "../../contexts/AuthContext";
-import botones from "../../components/organisms/Botones.module.css";
+import botones from "../../components/atoms/Botones.module.css";
 import {
   ETIQUETAS_ESTADO,
   describirDuracion,
@@ -40,11 +40,12 @@ const precargarSesiones = () => {
   void cargarSesiones();
 };
 
-const ROLES_GESTION_SESIONES = ["ADMINISTRADOR", "COORDINADOR"];
-
 const DURACION_AVISO_MS = 4000;
 const FILAS_ESQUELETO = [1, 2, 3];
 const COLUMNAS_ESQUELETO = [1, 2, 3, 4, 5];
+
+/** En una tarjeta angosta el periodo puede partirse en dos líneas, pero nunca en medio de una fecha. */
+const sinCortes = (texto: string) => texto.replace(/ /g, "\u00a0");
 
 function mensajeDeError(error: unknown, predeterminado: string): string {
   return error instanceof ApiError || error instanceof Error ? error.message : predeterminado;
@@ -54,11 +55,13 @@ const EstadoBadge = ({ estado }: { estado: EstadoCurso }) => (
   <span className={styles.estadoBadge} data-estado={estado}>{ETIQUETAS_ESTADO[estado]}</span>
 );
 
+// La ruta exige sesión (RequireAuth en App.tsx). El rol solo decide qué acciones se ofrecen:
+// el backend vuelve a validar cada permiso.
 const Cursos = () => {
-  const { token, usuario, isAuthenticated, isReady } = useAuth();
-  const esAdministrador = usuario?.rol === "ADMINISTRADOR";
+  const { token, usuario } = useAuth();
+  const esAdministrador = tieneRol(usuario, ROLES_ADMINISTRACION);
   // Crear y editar sesiones (fecha, lugar y radio de asistencia) también lo puede hacer un coordinador
-  const puedeGestionarSesiones = ROLES_GESTION_SESIONES.includes(usuario?.rol ?? "");
+  const puedeGestionarSesiones = tieneRol(usuario, ROLES_GESTION_SESIONES);
   const [cursos, setCursos] = useState<Curso[]>([]);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
@@ -91,8 +94,8 @@ const Cursos = () => {
   }, [token]);
 
   useEffect(() => {
-    if (isReady && isAuthenticated) void cargarCursos();
-  }, [isReady, isAuthenticated, cargarCursos]);
+    void cargarCursos();
+  }, [cargarCursos]);
 
   // El aviso de éxito y el resaltado de la fila desaparecen solos
   useEffect(() => {
@@ -204,32 +207,6 @@ const Cursos = () => {
     }
   };
 
-  if (!isReady) {
-    return (
-      <main id="contenido" className={styles.pagina}>
-        <p className={styles.verificando} role="status">
-          <span className={botones.spinner} aria-hidden="true" />
-          Verificando la sesión…
-        </p>
-      </main>
-    );
-  }
-
-  if (!isAuthenticated || !token) {
-    return (
-      <main id="contenido" className={styles.pagina}>
-        <section className={styles.acceso} aria-labelledby="tituloAcceso">
-          <span className={styles.accesoIcono} aria-hidden="true">
-            <Icon nombre="candado" tamano={26} />
-          </span>
-          <h1 id="tituloAcceso">Inicia sesión para ver los cursos</h1>
-          <p>El catálogo de cursos está disponible para usuarios autenticados.</p>
-          <Link className={`${botones.boton} ${botones.primario}`} href="/login">Ir a iniciar sesión</Link>
-        </section>
-      </main>
-    );
-  }
-
   const columnas = (
     <tr>
       <th scope="col">Curso</th>
@@ -310,7 +287,7 @@ const Cursos = () => {
           </Suspense>
         )}
 
-        {cursoSesiones && (
+        {cursoSesiones && token && (
           <Suspense
             fallback={
               <p className={styles.formularioCargando} role="status">
@@ -438,14 +415,14 @@ const Cursos = () => {
                         <td data-label="Periodo">
                           <div>
                             <span className={styles.periodo}>
-                              {formatearFecha(curso.fechaInicio)} – {formatearFecha(curso.fechaTermino)}
+                              {sinCortes(formatearFecha(curso.fechaInicio))} – {sinCortes(formatearFecha(curso.fechaTermino))}
                             </span>
                             {dias !== null && <span className={styles.duracion}>{describirDuracion(dias)}</span>}
                           </div>
                         </td>
                         <td data-label="Estado"><EstadoBadge estado={curso.estado} /></td>
                         <td data-label="Acciones" className={styles.celdaAcciones}>
-                          <div className={styles.acciones}>
+                          <div className={styles.acciones} data-cantidad={esAdministrador ? 4 : 2}>
                             <button
                               type="button"
                               className={`${botones.boton} ${botones.texto} ${botones.compacto}`}

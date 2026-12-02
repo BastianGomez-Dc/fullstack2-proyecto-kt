@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({ listarCursosRecientes: vi.fn() }));
 
 vi.mock("../src/api/cursos", () => ({ listarCursosRecientes: mocks.listarCursosRecientes }));
 
-import UltimosCursos from "../src/pages/home/UltimosCursos";
+import UltimosCursos from "../src/components/organisms/UltimosCursos";
 
 const CURSOS: Curso[] = [
   {

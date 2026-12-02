@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { listarCursosRecientes, type Curso } from "../../api/cursos";
 import { ETIQUETAS_ESTADO, describirDuracion, duracionEnDias, formatearFecha } from "../../utils/curso";
-import Icon, { type NombreIcono } from "../../components/atoms/Icon";
-import styles from "./Home.module.css";
+import botones from "../atoms/Botones.module.css";
+import Icon, { type NombreIcono } from "../atoms/Icon";
+import styles from "./UltimosCursos.module.css";
 
 const CANTIDAD = 3;
 
@@ -20,7 +21,7 @@ interface UltimosCursosProps {
   autenticado: boolean;
 }
 
-/** Los últimos cursos creados, desde el endpoint público del backend. */
+/** Organismo de la portada: los últimos cursos creados, desde el endpoint público del backend. */
 const UltimosCursos = ({ autenticado }: UltimosCursosProps) => {
   const [carga, setCarga] = useState<Carga>({ tipo: "cargando" });
   const [intento, setIntento] = useState(0);
@@ -70,7 +71,7 @@ const UltimosCursos = ({ autenticado }: UltimosCursosProps) => {
       <div className={styles.catalogoMensaje} role="alert">
         <Icon nombre="sinConexion" tamano={28} />
         <p>No pudimos cargar los cursos en este momento.</p>
-        <button type="button" className={styles.botonSecundario} onClick={reintentar}>
+        <button type="button" className={`${botones.boton} ${botones.secundario}`} onClick={reintentar}>
           Intentar de nuevo
         </button>
       </div>

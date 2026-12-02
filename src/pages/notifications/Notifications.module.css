@@ -12,15 +12,13 @@
   margin-bottom: 2rem;
 }
 
-.encabezado h1,
-.acceso h1 {
+.encabezado h1 {
   margin: 0;
   font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
   color: var(--color-primario-fuerte);
 }
 
 .encabezado > p:last-child,
-.acceso p,
 .textoHistorial {
   color: var(--color-texto-suave);
   line-height: 1.6;
@@ -42,8 +40,7 @@
   gap: 1.25rem;
 }
 
-.tarjeta,
-.acceso {
+.tarjeta {
   padding: clamp(1.25rem, 3vw, 2rem);
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
@@ -119,18 +116,23 @@
   color: var(--color-texto-suave);
 }
 
+/* Toda la etiqueta es el objetivo táctil del checkbox: 44 px de alto como mínimo */
 .roles label {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 2rem;
+  gap: 0.625rem;
+  min-width: 0;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
   font-size: 0.875rem;
   color: var(--color-texto);
 }
 
 .roles input {
-  width: 1rem;
-  height: 1rem;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
   accent-color: var(--color-primario);
 }
 
@@ -163,30 +165,7 @@
   font-size: 0.9rem;
 }
 
-.acceso {
-  width: min(100% - 2rem, 38rem);
-  margin: 2rem auto;
-  text-align: center;
-}
-
-.enlace {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  padding: 0.625rem 1rem;
-  font-weight: 700;
-  color: #fff;
-  text-decoration: none;
-  background: var(--color-primario);
-  border-radius: var(--radio-pildora);
-}
-
-.enlace:hover {
-  background: var(--color-primario-fuerte);
-}
-
-@media (max-width: 760px) {
+@media (max-width: 899.98px) {
   .grilla {
     grid-template-columns: 1fr;
   }

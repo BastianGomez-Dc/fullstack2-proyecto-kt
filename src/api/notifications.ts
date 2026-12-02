@@ -1,8 +1,5 @@
+import type { Rol } from "../auth/roles.ts";
 import { ApiError, apiRequest } from "./client.ts";
-
-export const ROLES = ["ADMINISTRADOR", "COORDINADOR", "VOLUNTARIO", "BENEFICIARIO"] as const;
-
-export type Rol = (typeof ROLES)[number];
 
 export interface ManualNotificationRequest {
   titulo: string;

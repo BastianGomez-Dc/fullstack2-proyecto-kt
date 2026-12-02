@@ -28,13 +28,7 @@ export interface MapaProps {
 }
 
 // Leaflet (~150 KB con su CSS) solo se descarga cuando se muestra un mapa: la portada no lo carga
-const cargarMapa = () => import("./MapaLeaflet");
-const MapaLeaflet = lazy(cargarMapa);
-
-/** Para adelantar la descarga al pasar el puntero o el foco por el botón que abre un mapa. */
-export const precargarMapa = () => {
-  void cargarMapa();
-};
+const MapaLeaflet = lazy(() => import("./MapaLeaflet"));
 
 interface LimiteProps {
   children: ReactNode;

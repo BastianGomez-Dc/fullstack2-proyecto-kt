@@ -28,37 +28,37 @@ En desarrollo, `vite.config.ts` redirige `/api` a `http://localhost:8080` (backe
 | `npm run preview` | Previsualiza el build |
 | `npm run lint` | Linter (`oxlint`) |
 | `npm test` | Pruebas con Vitest (`vitest run`: API/auth + RTL) |
-| `npm run test:coverage` | Vitest + cobertura V8 (`coverage/`, umbral global 30%) |
+| `npm run test:coverage` | Vitest + cobertura V8 (`coverage/`, umbral global 50% en líneas, sentencias, funciones y ramas) |
 
 ## Estructura
 
 ```text
 src/
   main.tsx              # <AuthProvider> + <App />
-  App.tsx               # <Router base=BASE_URL> + Header + Switch de rutas + RequireAuth
+  App.tsx               # <Router base=BASE_URL> + Header + Switch de rutas (las protegidas, envueltas en RequireAuth)
   index.css             # tokens, reset de elementos (@layer base) y utilidades globales
-  api/                  # clients HTTP tipados: client.ts, registro.ts, cursos.ts, eventos.ts, notifications.ts
-  auth/                 # cognito.ts (Amplify SRP)
-  contexts/             # AuthContext.tsx (AuthProvider + useAuth)
+  api/                  # clients HTTP tipados: client.ts (única salida al backend, agrega el Bearer), registro.ts, cursos.ts, eventos.ts, notifications.ts
+  auth/                 # cognito.ts (Amplify SRP, sesión, cierre global), roles.ts (roles y tieneRol), RequireAuth.tsx (guard de rutas)
+  contexts/             # AuthContext.tsx (AuthProvider + useAuth: sesión, renovación del token y 401)
   hooks/                # useDocumentTitle.ts, useGeolocalizacion.ts
   utils/                # funciones puras: curso.ts, evento.ts, telefono.ts, notificaciones.ts
   components/
-    atoms/              # Icon, Logo, Button*, Input*
-    molecules/          # Alerta, BotonEnvio, Card, Dialogo, PassCard, Mapa (+ MapaLeaflet, diferido), Form.module.css
-    organisms/          # Header, Footer, CursoForm, SesionesCurso, SesionForm, Menu*
-    templates/          # AuthLayout, RequireAuth
+    atoms/              # Icon, Logo, Botones.module.css (estilos de botón compartidos)
+    molecules/          # Alerta, BotonEnvio, Dialogo, PassCard, Mapa (+ MapaLeaflet, diferido), Form.module.css
+    organisms/          # Header, Footer, LoginForm, UltimosCursos, CursoForm, SesionesCurso, SesionForm
+    templates/          # AuthLayout (panel de marca + formulario)
   pages/
-    home/ (Home + UltimosCursos)  login/  register/  cursos/  notifications/  not-found/
+    home/  login/  register/  cursos/  notifications/  not-found/
 tests/                  # suites .test.ts/.test.tsx (Vitest + React Testing Library)
   setup.ts              # jest-dom + cleanup
 coverage/               # reporte generado (text/json-summary/lcov), ignorado por git
-public/                 # favicon, icons, .nojekyll
+public/                 # favicon
 api/                    # serverless function proxy (Vercel) → reenvía /api/* a EC2
 .github/workflows/      # deploy a Pages + tests/cobertura
 docs/                   # documentación y decisiones
-vercel.json             # build, output, rewrites (SPA fallback)
+vercel.json             # build, output, cabeceras de seguridad y rewrites (proxy /api + SPA fallback)
 ```
-`*` Componentes de ejemplo de la guía 03; están clasificados pero no se usan en las páginas. Capas y convenciones en [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md).
+Ejemplo completo de Atomic Design: `Icon` (átomo) → `BotonEnvio` (molécula) → `LoginForm` (organismo) → `AuthLayout` (plantilla) → `Login` (página). Capas y convenciones en [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md).
 
 ## Documentación
 
@@ -85,22 +85,26 @@ En `/cursos`, el botón **Sesiones** de cada curso muestra sus sesiones (`GET /a
 
 ## Autenticación (estado real)
 
-El login **no usa OIDC Hosted UI ni `react-oidc-context`**: `src/auth/cognito.ts` configura Amplify v6 y llama a `signIn` con **USER_SRP_AUTH** (la contraseña nunca viaja en texto plano). `obtenerSesion()` obtiene `accessToken` + `idToken`; el contexto guarda el **access token** como `token` y deriva `nombre`/`rol` de los claims del ID token (`cognito:groups`). El backend recibe `Authorization: Bearer <access token>` en las rutas `/api/*`.
+El login **no usa OIDC Hosted UI ni `react-oidc-context`**: `src/auth/cognito.ts` configura Amplify v6 y llama a `signIn` con **USER_SRP_AUTH** (la contraseña nunca viaja en texto plano). `obtenerSesion()` obtiene `accessToken` + `idToken`; el contexto guarda el **access token** como `token` y deriva `nombre`/`rol` de los claims del ID token (`cognito:groups`). El backend recibe `Authorization: Bearer <access token>` en las rutas `/api/*`: todas las llamadas pasan por `src/api/client.ts`, que agrega la cabecera cuando la función recibe el token.
 
-Registro, confirmación y reenvío **sí pasan por el backend** (`POST /api/auth/registro`, `/auth/registro/confirmar`, `/auth/registro/reenviar-codigo`); los contratos Request están en `src/api/registro.ts`. El rol lo asigna el servidor. Las dependencias `oidc-client-ts` y `react-oidc-context` quedan en `package.json` como vestigio de un enfoque anterior, **no son el flujo actual**.
+- **Rutas protegidas:** `App.tsx` envuelve `/cursos` y `/notifications` en `RequireAuth` (`src/auth/RequireAuth.tsx`): sin sesión redirige a `/login`; `/notifications` además exige `ADMINISTRADOR` y muestra «Acceso denegado» a otros roles. Los roles viven en `src/auth/roles.ts`; la interfaz solo los usa para mostrar u ocultar opciones (el backend vuelve a validar).
+- **Cerrar sesión revoca los tokens:** `cerrarSesionCognito()` llama a `signOut({ global: true })` (GlobalSignOut de Cognito). Como el backend consulta a Cognito en cada petición, un token revocado deja de servir. Si no hay conexión, la sesión local se borra igual.
+- **Token vigente:** `AuthContext` renueva el access token un minuto antes de que venza. Si el backend responde 401 a un token vigente (revocado, p. ej. por un cierre de sesión en otro dispositivo), la sesión local termina y el login muestra el aviso.
+
+Registro, confirmación y reenvío **sí pasan por el backend** (`POST /api/auth/registro`, `/auth/registro/confirmar`, `/auth/registro/reenviar-codigo`); los contratos Request están en `src/api/registro.ts`. El rol lo asigna el servidor.
 
 ## Tests y cobertura
 
 ```bash
-npm test               # 143 pruebas: API/auth/utils + RTL (componentes, páginas, guard, App/404, sesiones con mapa simulado)
-npm run test:coverage  # V8: 76,35% líneas / 75,32% sentencias, umbral 30% superado
+npm test               # 168 pruebas en 27 archivos: API/auth/utils + RTL (componentes, páginas, guard y rutas, AuthContext, sesiones con mapa simulado)
+npm run test:coverage  # V8: 82,79% líneas / 81,19% sentencias / 81,9% funciones / 78,45% ramas (umbral 50% en las cuatro)
 ```
 
 Los tests de API usan `fetch` simulado y los de componentes jsdom con mocks controlados: **no hay red ni Cognito real**. El reporte queda en `coverage/` (`lcov-report/index.html`, `coverage-summary.json`, `lcov.info`).
 
 ## Deploy
 
-**Vercel (producción):** el proyecto de Vercel importa este repo de GitHub y publica cada push a `main` (las demás ramas generan *previews*). `vercel.json` compila con `npm run build`, sirve `dist/` y define un *rewrite* SPA (fallback para Wouter) + un **serverless function** (`api/proxy.ts`) que reenvía `/api/*` al backend Spring Boot en EC2. Así la SPA y la API comparten origen igual que con el proxy de Vite en desarrollo (sin CORS ni `VITE_API_BASE_URL`).
+**Vercel (producción):** el proyecto de Vercel importa este repo de GitHub y publica cada push a `main` (las demás ramas generan *previews*). `vercel.json` compila con `npm run build`, sirve `dist/`, agrega cabeceras de seguridad a todas las respuestas (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy` con geolocalización solo para el propio sitio, `Strict-Transport-Security`; sin CSP por ahora) y define un *rewrite* SPA (fallback para Wouter) + un **serverless function** (`api/proxy.ts`) que reenvía `/api/*` al backend Spring Boot en EC2. Así la SPA y la API comparten origen igual que con el proxy de Vite en desarrollo (sin CORS ni `VITE_API_BASE_URL`).
 
 **GitHub Pages (alternativa):** cada push a `main` ejecuta el workflow `.github/workflows/deploy.yml`: instala dependencias, corre `npm run test:coverage`, publica el artifact `coverage-report`, compila con `npm run build -- --base=/fullstack2-proyecto-kt/`, agrega `404.html` como fallback SPA y despliega a GitHub Pages. Requiere **Settings > Pages > Source: GitHub Actions** una sola vez. Detalle y errores comunes en [`docs/05-github-pages.md`](./docs/05-github-pages.md).
 

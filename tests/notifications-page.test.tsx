@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,14 +8,9 @@ const mocks = vi.hoisted(() => ({
   getHistorial: vi.fn(),
 }));
 
-vi.mock("wouter", () => ({
-  Link: ({ children, href }: { children?: ReactNode; href?: string }) => <a href={href}>{children}</a>,
-}));
-
 vi.mock("../src/contexts/AuthContext", () => ({ useAuth: mocks.useAuth }));
 
 vi.mock("../src/api/notifications", () => ({
-  ROLES: ["ADMINISTRADOR", "COORDINADOR", "VOLUNTARIO", "BENEFICIARIO"],
   enviarNotificacionManual: mocks.enviar,
   getHistorial: mocks.getHistorial,
 }));
@@ -34,35 +28,12 @@ const sesion = (rol?: string) => ({
   cerrarSesion: vi.fn(),
 });
 
+// La sesión y el rol ADMINISTRADOR los exige RequireAuth en la ruta (ver require-auth.test.tsx y app.test.tsx)
 describe("Notifications", () => {
   beforeEach(() => {
     mocks.getHistorial.mockResolvedValue([]);
     mocks.enviar.mockResolvedValue({ mensaje: "Notificación enviada", enviadoEn: "2026-11-13T22:00:00" });
     mocks.useAuth.mockReturnValue(sesion("ADMINISTRADOR"));
-  });
-
-  it("muestra el estado de carga mientras se restaura la sesión", () => {
-    mocks.useAuth.mockReturnValue({ ...sesion(), isReady: false });
-    render(<Notifications />);
-
-    expect(screen.getByRole("status")).toHaveTextContent("Verificando la sesión…");
-    expect(mocks.getHistorial).not.toHaveBeenCalled();
-  });
-
-  it("pide iniciar sesión a un visitante", () => {
-    mocks.useAuth.mockReturnValue(sesion());
-    render(<Notifications />);
-
-    expect(screen.getByRole("heading", { name: /inicia sesión para continuar/i })).toBeInTheDocument();
-    expect(mocks.getHistorial).not.toHaveBeenCalled();
-  });
-
-  it("niega el acceso a un usuario autenticado que no es administrador", () => {
-    mocks.useAuth.mockReturnValue(sesion("VOLUNTARIO"));
-    render(<Notifications />);
-
-    expect(screen.getByRole("heading", { name: /acceso denegado/i })).toBeInTheDocument();
-    expect(mocks.getHistorial).not.toHaveBeenCalled();
   });
 
   it("muestra el panel y carga el historial para un administrador", async () => {

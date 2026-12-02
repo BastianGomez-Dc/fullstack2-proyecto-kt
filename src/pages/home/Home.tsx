@@ -5,7 +5,7 @@ import Icon, { type NombreIcono } from "../../components/atoms/Icon";
 import PassCard from "../../components/molecules/PassCard";
 import useDocumentTitle from "../../hooks/useDocumentTitle";
 import styles from "./Home.module.css";
-import UltimosCursos from "./UltimosCursos";
+import UltimosCursos from "../../components/organisms/UltimosCursos";
 
 const PUBLICOS: Array<{ titulo: string; texto: string; icono: NombreIcono; puntos: string[] }> = [
   {

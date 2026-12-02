@@ -23,11 +23,26 @@ const MENSAJES_ERROR: Record<number, string> = {
 export interface ApiRequestOptions {
   method?: string;
   body?: unknown;
+  /** Access token de Cognito. Con token, la petición lleva `Authorization: Bearer <token>`. */
   token?: string | null;
   /** Permite cancelar la petición, por ejemplo si el componente se desmonta. */
   signal?: AbortSignal;
 }
 
+type ManejadorTokenRechazado = (token: string) => void;
+
+let alRechazarToken: ManejadorTokenRechazado | null = null;
+
+/**
+ * AuthContext registra aquí qué hacer cuando el backend responde 401 a una petición con token:
+ * el token venció o Cognito lo revocó (por ejemplo, se cerró la sesión en otro dispositivo).
+ */
+export function configurarRechazoDeToken(manejador: ManejadorTokenRechazado | null): void {
+  alRechazarToken = manejador;
+}
+
+// Única puerta de salida hacia el backend: todas las funciones de src/api pasan por aquí,
+// y las que requieren sesión reciben el token y lo envían como Bearer.
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { method = "GET", body, token, signal } = options;
   const response = await fetch(`${BASE_URL}${path}`, {
@@ -42,6 +57,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
 
   const data = (await response.json().catch(() => ({}))) as { error?: string };
   if (!response.ok) {
+    if (response.status === 401 && token) alRechazarToken?.(token);
     throw new ApiError(
       response.status,
       data.error ?? MENSAJES_ERROR[response.status] ?? MENSAJES_ERROR[502],

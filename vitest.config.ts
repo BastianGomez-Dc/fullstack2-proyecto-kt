@@ -15,7 +15,7 @@ export default defineConfig({
       reporter: ["text", "json-summary", "lcov"],
       reportsDirectory: "./coverage",
       // Umbral global: la cobertura se mide sobre el código fuente real de src/.
-      thresholds: { lines: 30, statements: 30, functions: 30, branches: 30 },
+      thresholds: { lines: 50, statements: 50, functions: 50, branches: 50 },
     },
   },
 });

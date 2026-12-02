@@ -5,7 +5,7 @@ import { crearEvento, editarEvento, listarEventos, type Evento, type EventoReque
 import { formatearFechaSesion, formatearHoraSesion, formatearMetros, ordenarEventos } from "../../utils/evento";
 import Icon from "../atoms/Icon";
 import Mapa, { type PuntoMapa } from "../molecules/Mapa";
-import botones from "./Botones.module.css";
+import botones from "../atoms/Botones.module.css";
 import SesionForm from "./SesionForm";
 import styles from "./SesionesCurso.module.css";
 

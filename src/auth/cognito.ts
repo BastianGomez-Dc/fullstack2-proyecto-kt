@@ -19,8 +19,11 @@ export interface Usuario {
 }
 
 export interface Sesion {
+  /** Access token de Cognito: es el que viaja como `Authorization: Bearer` (ver api/client.ts). */
   token: string;
   usuario: Usuario;
+  /** Vencimiento del access token (ms desde epoch, claim `exp`), para renovarlo antes de que expire. */
+  expiraEn: number | null;
 }
 
 const MENSAJE_GENERICO = "No pudimos iniciar sesión. Revisa tu conexión e intenta de nuevo.";
@@ -78,15 +81,24 @@ export function usuarioDesdeClaims(claims: Record<string, unknown>): Usuario {
   };
 }
 
-export async function obtenerSesion(): Promise<Sesion | null> {
-  const { tokens } = await fetchAuthSession();
+/**
+ * Sesión guardada por Amplify (localStorage). Amplify renueva los tokens con el refresh token si
+ * vencieron; `forzarRenovacion` pide tokens nuevos aunque el actual aún sirva.
+ */
+export async function obtenerSesion(forzarRenovacion = false): Promise<Sesion | null> {
+  const { tokens } = await fetchAuthSession({ forceRefresh: forzarRenovacion });
   const idToken = tokens?.idToken;
   const accessToken = tokens?.accessToken;
   if (!idToken || !accessToken) {
     return null;
   }
-  // El backend solo acepta access tokens (token_use=access); el nombre y el correo vienen en el ID token
-  return { token: accessToken.toString(), usuario: usuarioDesdeClaims(idToken.payload) };
+  // El backend solo acepta access tokens (token_use=access y client_id); el nombre y el rol vienen en el ID token
+  const exp = accessToken.payload.exp;
+  return {
+    token: accessToken.toString(),
+    usuario: usuarioDesdeClaims(idToken.payload),
+    expiraEn: typeof exp === "number" ? exp * 1000 : null,
+  };
 }
 
 export async function iniciarSesionCognito(username: string, password: string): Promise<Sesion> {
@@ -112,6 +124,17 @@ export async function iniciarSesionCognito(username: string, password: string): 
   return sesion;
 }
 
-export function cerrarSesionCognito(): Promise<void> {
-  return signOut();
+/**
+ * Cierra la sesión revocando los tokens en Cognito: `signOut({ global: true })` llama a GlobalSignOut,
+ * que invalida el access token y el refresh token en todos los dispositivos. Como el backend consulta a
+ * Cognito en cada petición, un token revocado deja de servir aunque alguien lo haya copiado.
+ * Nunca lanza: sin conexión Amplify no puede revocar, pero igual borra los tokens guardados.
+ */
+export async function cerrarSesionCognito(): Promise<void> {
+  try {
+    await signOut({ global: true });
+  } catch {
+    // Último recurso: cierre local (borra los tokens de este navegador aunque no se puedan revocar)
+    await signOut().catch(() => undefined);
+  }
 }

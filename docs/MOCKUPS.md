@@ -52,7 +52,7 @@
 ```
 \* Con sesión iniciada no se muestra «Crear cuenta gratis» y la banda final cambia a «Ver los cursos».
 
-### Últimos cursos — estados (`pages/home/UltimosCursos.tsx`)
+### Últimos cursos — estados (`components/organisms/UltimosCursos.tsx`)
 
 La sección llama a `listarCursosRecientes(3, signal)` → `GET /api/cursos/recientes?limite=3` **sin token** (endpoint público). El backend devuelve los cursos activos (no `FINALIZADO`) del más nuevo al más antiguo. Si el usuario sale de la portada antes de la respuesta, la petición se cancela (`AbortController`).
 
@@ -257,7 +257,7 @@ Autenticado:  renderiza los hijos (página protegida)
 | Mockup | Ruta | Archivo | Estado | Test / evidencia |
 |---|---|---|---|---|
 | Home · portada y secciones | `/` | `src/pages/home/Home.tsx` | Implementado (visitante/autenticado) | `tests/app.test.tsx` |
-| Home · últimos cursos (cargando / lista / vacío / error y reintento) | `/` (`#cursos`) | `src/pages/home/UltimosCursos.tsx`, `src/api/cursos.ts` (`listarCursosRecientes`) | Implementado | `tests/ultimos-cursos.test.tsx`, `tests/cursos.test.ts` (endpoint público sin token) |
+| Home · últimos cursos (cargando / lista / vacío / error y reintento) | `/` (`#cursos`) | `src/components/organisms/UltimosCursos.tsx`, `src/api/cursos.ts` (`listarCursosRecientes`) | Implementado | `tests/ultimos-cursos.test.tsx`, `tests/cursos.test.ts` (endpoint público sin token) |
 | Home · pie de página | `/` | `src/components/organisms/Footer.tsx` | Implementado (Tailwind) | `tests/componentes-tailwind.test.tsx` |
 | Login · formulario | `/login` | `src/pages/login/Login.tsx` | Implementado | `tests/login.test.tsx` |
 | Login · validación | `/login` | `src/pages/login/Login.tsx` | Implementado | `tests/login.test.tsx` |
@@ -266,7 +266,7 @@ Autenticado:  renderiza los hijos (página protegida)
 | Registro · formulario | `/register` | `src/pages/register/Register.tsx`, `src/utils/telefono.ts` | Implementado | `tests/registro.test.ts` (API), `tests/telefono.test.ts` |
 | Registro · confirmar | `/register?confirmar=1` | `src/pages/register/Register.tsx` | Implementado | `tests/registro.test.ts` (API) |
 | Registro · listo | `/register` (interno) | `src/pages/register/Register.tsx` | Implementado | Sin test RTL dedicado (backlog de evidencia) |
-| Cursos · carga/acceso | `/cursos` | `src/pages/cursos/Cursos.tsx`, `src/components/templates/RequireAuth.tsx` | Implementado | `tests/require-auth.test.tsx` |
+| Cursos · carga/acceso | `/cursos` | `src/pages/cursos/Cursos.tsx`, `src/auth/RequireAuth.tsx` | Implementado | `tests/require-auth.test.tsx` |
 | Cursos · listado (cargando / error / vacío / tabla) y acciones por rol | `/cursos` | `src/pages/cursos/Cursos.tsx` | Implementado | `tests/cursos-page.test.tsx`, `tests/cursos.test.ts` (API) |
 | Cursos · diálogo de detalle | `/cursos` | `src/pages/cursos/Cursos.tsx`, `src/components/molecules/Dialogo.tsx` | Implementado | `tests/cursos-page.test.tsx` |
 | Cursos · crear (formulario + aviso) | `/cursos` | `src/components/organisms/CursoForm.tsx` | Implementado | `tests/cursos-page.test.tsx`, `tests/curso-form.test.tsx` |
@@ -278,7 +278,7 @@ Autenticado:  renderiza los hijos (página protegida)
 | Notificaciones · historial (vacío / lista tipada / error) | `/notifications` | `src/pages/notifications/Notifications.tsx`, `src/api/notifications.ts` (`HistorialItem`), `src/utils/notificaciones.ts` | Parcial: UI y contrato tipado listos; el backend devuelve siempre `[]` | `tests/notifications.test.ts`, `tests/notifications-page.test.tsx`, `tests/notificaciones-formato.test.ts` |
 | Acceso denegado | `/notifications` | `src/pages/notifications/Notifications.tsx` | Implementado | `tests/notifications-page.test.tsx` |
 | 404 | `*` | `src/pages/not-found/NotFound.tsx` | Implementado (Tailwind) | `tests/app.test.tsx` |
-| Guard · carga/redirección/contenido/rol | rutas protegidas | `src/components/templates/RequireAuth.tsx` | Implementado (Tailwind) | `tests/require-auth.test.tsx` |
+| Guard · carga/redirección/contenido/rol | rutas protegidas | `src/auth/RequireAuth.tsx` | Implementado (Tailwind) | `tests/require-auth.test.tsx` |
 | Recuperar contraseña | — | — | Backlog (sin vista) | — (`ALCANCE.md`, backlog 2) |
 | Administración de usuarios y roles | — | — | Backlog (sin vista) | — (`ALCANCE.md`, backlog 2) |
 | Inscripción a un curso y pase QR del participante | — | — (`PassCard` es solo ilustrativo; «Inscribirme» lleva a `/register`) | Backlog (sin vista) | — (`ALCANCE.md`, backlog 3) |

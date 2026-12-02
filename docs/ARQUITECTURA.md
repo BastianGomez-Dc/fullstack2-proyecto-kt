@@ -9,7 +9,7 @@ La rúbrica pide capas como *hooks, contexts, clients, components, pages, utils*
 
 | Capa (rúbrica) | Carpeta real | Contenido |
 |---|---|---|
-| `pages` | `src/pages/**` | Vistas ruteadas con Wouter en `App.tsx`: `home/Home` (+ `home/UltimosCursos`), `login/Login`, `register/Register`, `cursos/Cursos`, `notifications/Notifications`, `not-found/NotFound` |
+| `pages` | `src/pages/**` | Vistas ruteadas con Wouter en `App.tsx`: `home/Home` (+ organismo `UltimosCursos`), `login/Login`, `register/Register`, `cursos/Cursos`, `notifications/Notifications`, `not-found/NotFound` |
 | `components` | `src/components/{atoms,molecules,organisms,templates}` | UI reutilizable clasificada con Atomic Design (ver C3) |
 | `hooks` | `src/hooks/` | `useDocumentTitle.ts` y `useGeolocalizacion.ts` (envuelve `navigator.geolocation` con mensajes claros). `useAuth` se exporta junto al contexto |
 | `contexts` | `src/contexts/` | `AuthContext.tsx`: `AuthProvider` + `useAuth` (token, usuario, `isReady`, `iniciarSesion`, `cerrarSesion`) |
@@ -107,11 +107,11 @@ flowchart TD
     R --> P1[pages/home/Home]
     R --> P2[pages/login/Login]
     R --> P3[pages/register/Register]
-    R --> G[templates/RequireAuth]
+    R --> G[auth/RequireAuth]
     G --> P4[pages/cursos/Cursos]
     G --> P5[pages/notifications/Notifications]
     R --> P6[pages/not-found/NotFound]
-    P1 --> UC[pages/home/UltimosCursos]
+    P1 --> UC[organisms/UltimosCursos]
     P1 --> F[organisms/Footer]
     P1 --> PC[molecules/PassCard]
     H & F & PC --> LG[atoms/Logo]
@@ -139,12 +139,14 @@ flowchart TD
 
 | Nivel | Componentes | Responsabilidad |
 |---|---|---|
-| `atoms` | `Icon`, `Logo`, `Button`, `Input` | Piezas indivisibles sin estado de negocio. `Logo` usa Tailwind. `Button`/`Input` son ejemplos de la guía 03 y no se usan en las páginas. |
-| `molecules` | `Alerta`, `BotonEnvio`, `Card`, `Dialogo`, `PassCard`, `Mapa`, `MapaLeaflet` | Grupos simples. `Mapa` carga `MapaLeaflet` (Leaflet + teselas OpenStreetMap) con `React.lazy`. `Alerta` y `Card` usan Tailwind; `Dialogo` envuelve el `<dialog>` nativo (detalle, desactivar y descartar cambios); `Form.module.css` lo comparten `BotonEnvio`, `Login` y `Register`. `Card` es ejemplo sin uso. |
-| `organisms` | `Header`, `Footer`, `CursoForm`, `SesionesCurso`, `SesionForm`, `Menu` | Bloques con navegación, sesión o formularios completos. `Footer` usa Tailwind. `Menu` es ejemplo sin uso. |
-| `templates` | `AuthLayout`, `RequireAuth` | Estructura de pantalla (login/registro) y guard de ruta reutilizable. `RequireAuth` usa Tailwind. |
+| `atoms` | `Icon`, `Logo`, `Botones.module.css` | Piezas indivisibles sin estado de negocio. `Logo` usa Tailwind. `Botones.module.css` define el botón base (primario, secundario, texto, peligro, compacto) que usan moléculas, organismos y páginas. |
+| `molecules` | `Alerta`, `BotonEnvio`, `Dialogo`, `PassCard`, `Mapa`, `MapaLeaflet` | Grupos simples. `Mapa` carga `MapaLeaflet` (Leaflet + teselas OpenStreetMap) con `React.lazy`. `Alerta` usa Tailwind; `Dialogo` envuelve el `<dialog>` nativo (detalle, desactivar y descartar cambios); `Form.module.css` lo comparten `BotonEnvio`, `LoginForm` y `Register`. |
+| `organisms` | `Header`, `Footer`, `LoginForm`, `UltimosCursos`, `CursoForm`, `SesionesCurso`, `SesionForm` | Secciones con lógica: navegación y sesión, formularios completos, datos del backend. `Footer` usa Tailwind. |
+| `templates` | `AuthLayout` | Estructura de pantalla de cuenta (panel de marca + formulario), usada por `Login` y `Register`. |
 
-Los componentes con CSS Module lo tienen junto al `.tsx`; los migrados a Tailwind (`Logo`, `Alerta`, `Card`, `Footer`, `RequireAuth`) ya no tienen CSS Module. La reclasificación por niveles **no cambió markup, estilos ni comportamiento**; los ejemplos sin uso se clasificaron, no se eliminaron.
+Cadena completa real: `Icon` (átomo) → `BotonEnvio` (molécula) → `LoginForm` (organismo) → `AuthLayout` (plantilla) → `Login` (página). El guard de rutas `RequireAuth` no es una plantilla: vive en `src/auth/` junto a `cognito.ts` y `roles.ts`.
+
+Los componentes con CSS Module lo tienen junto al `.tsx`; los migrados a Tailwind (`Logo`, `Alerta`, `Footer`, `RequireAuth`) ya no tienen CSS Module. Los ejemplos de la guía 03 sin uso (`Button`, `Input`, `Card`, `Menu`) se eliminaron el 2026-12-02.
 
 ### Tailwind de forma acotada
 
@@ -160,9 +162,8 @@ Dónde se usa:
 |---|---|---|
 | atom | `components/atoms/Logo.tsx` | Tipografía y color según `claro`; relleno del isotipo con `fill-[var(--color-primario)]` |
 | molecule | `components/molecules/Alerta.tsx` | Tonos error/éxito elegidos por prop (`--color-error*`, `--color-exito*`), `animate-aparecer` |
-| molecule | `components/molecules/Card.tsx` | Ejemplo de la guía 03 (sin uso en páginas), mismos valores que su CSS anterior |
 | organism | `components/organisms/Footer.tsx` | Grilla responsive (`grid-cols-[1fr_1fr]`, `md:grid-cols-[2fr_1fr_1fr]`, `max-md:col-span-full`), `hover:`/`focus-visible:` en los enlaces |
-| template | `components/templates/RequireAuth.tsx` | Estados «Verificando la sesión…» / «Redirigiendo…» centrados |
+| guard (auth) | `auth/RequireAuth.tsx` | Estados «Verificando la sesión…» / «Redirigiendo…» centrados |
 | page | `pages/not-found/NotFound.tsx` | Vista 404 completa |
 | page | `pages/notifications/Notifications.tsx` | Solo la lista del historial (el resto de la página usa su CSS Module) |
 
@@ -192,7 +193,7 @@ sequenceDiagram
     U->>B: acciones con Authorization: Bearer <access token>
 ```
 
-Restauración al recargar: `AuthProvider` ejecuta `obtenerSesion()` en un `useEffect`; con sesión válida guarda token/usuario y siempre marca `isReady = true` en `finally`. `RequireAuth` espera `isReady`, exige `isAuthenticated` y `token`, y redirige a `/login` (con `navigate('/login', {replace:true})`, respetando el `base` del `Router`). El parámetro `roles` es opcional; en `App.tsx` las rutas `/cursos` y `/notifications` se envuelven solo con la comprobación de sesión/token, por lo que el panel mantiene su mensaje de «Acceso denegado» para roles no administradores.
+Restauración al recargar: `AuthProvider` ejecuta `obtenerSesion()` en un `useEffect`; con sesión válida guarda token/usuario y siempre marca `isReady = true` en `finally`. `RequireAuth` espera `isReady`, exige `isAuthenticated` y `token`, y redirige a `/login` (con `navigate('/login', {replace:true})`, respetando el `base` del `Router`). El parámetro `roles` es opcional: `/cursos` exige solo sesión y `/notifications` además `ADMINISTRADOR`; con sesión pero sin el rol, el guard muestra «Acceso denegado» (no redirige). El access token se renueva un minuto antes de vencer; un 401 del backend con el token vigente (revocado) termina la sesión local. «Cerrar sesión» llama a `signOut({ global: true })` (GlobalSignOut): Cognito revoca los tokens y el backend, que consulta a Cognito en cada petición, deja de aceptarlos.
 
 ### Registro / confirmación / reenvío
 
@@ -226,7 +227,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor V as Visitante o usuario
-    participant H as pages/home/UltimosCursos
+    participant H as organisms/UltimosCursos
     participant API as api/cursos.ts
     participant B as Backend /api/cursos/recientes
 
@@ -260,6 +261,6 @@ Tras el guard, `Cursos` carga `listarCursos(token)`. Todos los roles ven la tabl
 
 ## Pruebas y evidencia
 
-- `npm test` → Vitest, **143 pruebas en 24 archivos** (corte 01-12-2026; se sumaron `eventos`, `evento-utils`, `use-geolocalizacion`, `mapa`, `mapa-leaflet`, `sesion-form`, `sesiones-curso` y `cursos-sesiones`, con Leaflet simulado). Corte anterior: 84 pruebas en 16 archivos: 39 unitarias en entorno `node` con `fetch` simulado (`auth`, `cognito`, `cursos`, `registro`, `notifications`, `curso-validacion`, `telefono`, `notificaciones-formato`) y 45 de componentes con jsdom + React Testing Library (`app`/404, `login`, `require-auth`, `curso-form`, `cursos-page`, `ultimos-cursos`, `notifications-page`, `componentes-tailwind`). Los mocks son controlados: sin red ni Cognito real.
-- `npm run test:coverage` → V8, salida `text`, `json-summary` y `lcov` en `coverage/`. Umbral global 30% en líneas, sentencias, funciones y ramas; resultado real: 76,35% líneas / 75,32% sentencias / 76,56% funciones / 75,07% ramas (antes de las sesiones: 65,44% / 64,54% / 65,56% / 68,07%).
+- `npm test` → Vitest, **168 pruebas en 27 archivos** (corte 02-12-2026: se sumaron `api-token` —Bearer en cada endpoint protegido y 401—, `cognito-sesion` —access token, cierre global— y `auth-context` —renovación, 401, cierre de sesión—; corte 01-12-2026: 143 pruebas en 24 archivos; se sumaron `eventos`, `evento-utils`, `use-geolocalizacion`, `mapa`, `mapa-leaflet`, `sesion-form`, `sesiones-curso` y `cursos-sesiones`, con Leaflet simulado). Corte anterior: 84 pruebas en 16 archivos: 39 unitarias en entorno `node` con `fetch` simulado (`auth`, `cognito`, `cursos`, `registro`, `notifications`, `curso-validacion`, `telefono`, `notificaciones-formato`) y 45 de componentes con jsdom + React Testing Library (`app`/404, `login`, `require-auth`, `curso-form`, `cursos-page`, `ultimos-cursos`, `notifications-page`, `componentes-tailwind`). Los mocks son controlados: sin red ni Cognito real.
+- `npm run test:coverage` → V8, salida `text`, `json-summary` y `lcov` en `coverage/`. Umbral global 50% en líneas, sentencias, funciones y ramas; resultado real: 82,79% líneas / 81,19% sentencias / 81,9% funciones / 78,45% ramas (corte anterior: 76,35% / 75,32% / 76,56% / 75,07%).
 - `npm run lint` (oxlint) y `npm run build` (`tsc -b && vite build`) sin errores.

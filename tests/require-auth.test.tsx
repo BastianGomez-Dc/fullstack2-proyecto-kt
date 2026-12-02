@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,10 +7,13 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 
-vi.mock("wouter", () => ({ useLocation: () => ["/cursos", mocks.navigate] }));
+vi.mock("wouter", () => ({
+  Link: ({ children, href }: { children?: ReactNode; href?: string }) => <a href={href}>{children}</a>,
+  useLocation: () => ["/cursos", mocks.navigate],
+}));
 vi.mock("../src/contexts/AuthContext", () => ({ useAuth: mocks.useAuth }));
 
-import RequireAuth from "../src/components/templates/RequireAuth";
+import RequireAuth from "../src/auth/RequireAuth";
 
 const sesion = {
   token: "jwt-de-prueba",
@@ -61,12 +65,21 @@ describe("RequireAuth", () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
-  it("redirige cuando el rol no está entre los permitidos", () => {
+  it("niega el acceso, sin redirigir al login, si el rol no está entre los permitidos", () => {
     mocks.useAuth.mockReturnValue({ ...sesion, usuario: { ...sesion.usuario, rol: "VOLUNTARIO" } });
     render(<RequireAuth roles={["ADMINISTRADOR"]}>{contenido}</RequireAuth>);
 
-    expect(mocks.navigate).toHaveBeenCalledWith("/login", { replace: true });
+    expect(screen.getByRole("heading", { name: "Acceso denegado" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Volver al inicio" })).toHaveAttribute("href", "/");
     expect(screen.queryByText("Contenido protegido")).not.toBeInTheDocument();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("niega el acceso a una cuenta sin rol cuando la ruta exige uno", () => {
+    mocks.useAuth.mockReturnValue({ ...sesion, usuario: { id: "2", username: "sin-grupo" } });
+    render(<RequireAuth roles={["ADMINISTRADOR"]}>{contenido}</RequireAuth>);
+
+    expect(screen.getByRole("heading", { name: "Acceso denegado" })).toBeInTheDocument();
   });
 
   it("acepta cualquiera de los roles indicados", () => {

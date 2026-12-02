@@ -1,4 +1,4 @@
-/* Botones del mantenedor de cursos: compartidos por la página, el formulario y los diálogos. */
+/* Botones (átomo de estilo): los usan el mantenedor de cursos, sus formularios, los diálogos y el mapa. */
 .boton {
   display: inline-flex;
   min-height: 44px;

@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ useAuth: vi.fn() }));
 
@@ -18,10 +18,23 @@ const visitante = {
   cerrarSesion: vi.fn(),
 };
 
+const conRol = (rol: string) => ({
+  ...visitante,
+  token: "jwt-de-prueba",
+  usuario: { id: "1", username: "ana", rol },
+  isAuthenticated: true,
+});
+
 describe("App (render básico)", () => {
   beforeEach(() => {
     window.history.pushState({}, "", "/");
     mocks.useAuth.mockReturnValue(visitante);
+    // Sin backend: las páginas muestran su estado de error de carga
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
+  });
+
+  afterEach(() => {
+    window.history.pushState({}, "", "/");
   });
 
   it("renderiza la portada pública en la ruta raíz", () => {
@@ -38,5 +51,31 @@ describe("App (render básico)", () => {
     // Las páginas fuera de la portada se cargan de forma diferida (React.lazy)
     expect(await screen.findByRole("heading", { name: /no encontramos esta página/i })).toBeInTheDocument();
     expect(document.title).toBe("Página no encontrada");
+  });
+
+  it("protege /cursos: un visitante termina en /login", async () => {
+    window.history.pushState({}, "", "/cursos");
+    render(<App />);
+
+    // La página de login se descarga aparte (lazy) e importa Amplify: puede tardar más de 1 s en jsdom
+    expect(await screen.findByRole("heading", { name: /hola de nuevo/i }, { timeout: 5000 })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/login");
+  });
+
+  it("protege /notifications por rol: un voluntario ve «Acceso denegado»", async () => {
+    mocks.useAuth.mockReturnValue(conRol("VOLUNTARIO"));
+    window.history.pushState({}, "", "/notifications");
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { name: "Acceso denegado" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/notifications");
+  });
+
+  it("un administrador entra a /notifications", async () => {
+    mocks.useAuth.mockReturnValue(conRol("ADMINISTRADOR"));
+    window.history.pushState({}, "", "/notifications");
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { name: /notificaciones push/i })).toBeInTheDocument();
   });
 });

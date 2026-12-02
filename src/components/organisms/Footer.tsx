@@ -8,7 +8,7 @@ const INICIO = import.meta.env.BASE_URL;
 const TITULO_COLUMNA = "mb-4 text-[0.8125rem] font-bold tracking-[0.08em] uppercase text-white";
 const LISTA = "grid gap-1 m-0 p-0 list-none";
 const ENLACE =
-  "inline-flex items-center min-h-9 text-[#d5e2dc] no-underline underline-offset-3 rounded-[4px] hover:text-white hover:underline focus-visible:outline-[color:var(--color-acento)]";
+  "inline-flex items-center min-h-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-[#d5e2dc] no-underline underline-offset-3 rounded-[4px] hover:text-white hover:underline focus-visible:outline-[color:var(--color-acento)]";
 
 const Footer = () => (
   <footer className="pt-14 pb-6 text-[#d5e2dc] bg-[var(--color-primario-fuerte)]">

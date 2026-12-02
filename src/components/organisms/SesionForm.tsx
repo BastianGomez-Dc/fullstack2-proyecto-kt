@@ -18,7 +18,7 @@ import {
 import Icon from "../atoms/Icon";
 import Dialogo from "../molecules/Dialogo";
 import Mapa, { type PuntoMapa } from "../molecules/Mapa";
-import botones from "./Botones.module.css";
+import botones from "../atoms/Botones.module.css";
 // Mismo aspecto que el formulario de cursos: se reutilizan sus estilos de grupos, campos y mensajes
 import formulario from "./CursoForm.module.css";
 import styles from "./SesionForm.module.css";

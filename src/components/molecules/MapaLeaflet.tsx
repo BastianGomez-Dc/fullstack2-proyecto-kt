@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { CENTRO_SANTIAGO } from "../../utils/evento";
 import Icon from "../atoms/Icon";
-import botones from "../organisms/Botones.module.css";
+import botones from "../atoms/Botones.module.css";
 import type { MapaProps, PuntoMapa } from "./Mapa";
 import styles from "./Mapa.module.css";
 

@@ -1,13 +1,7 @@
 import { useEffect, useState, type SubmitEvent } from "react";
-import { Link } from "wouter";
 import { useAuth } from "../../contexts/AuthContext";
-import {
-  enviarNotificacionManual,
-  getHistorial,
-  ROLES,
-  type HistorialResponse,
-  type Rol,
-} from "../../api/notifications";
+import { enviarNotificacionManual, getHistorial, type HistorialResponse } from "../../api/notifications";
+import { ROLES, type Rol } from "../../auth/roles";
 import BotonEnvio from "../../components/molecules/BotonEnvio";
 import useDocumentTitle from "../../hooks/useDocumentTitle";
 import {
@@ -17,8 +11,9 @@ import {
 } from "../../utils/notificaciones";
 import styles from "./Notifications.module.css";
 
+// La ruta exige sesión y el rol ADMINISTRADOR (RequireAuth en App.tsx): aquí no se repite esa verificación
 const Notifications = () => {
-  const { token, usuario, isAuthenticated, isReady } = useAuth();
+  const { token } = useAuth();
   const [titulo, setTitulo] = useState("");
   const [cuerpo, setCuerpo] = useState("");
   const [rolesSeleccionados, setRolesSeleccionados] = useState<Rol[]>([]);
@@ -32,7 +27,7 @@ const Notifications = () => {
   useDocumentTitle("Notificaciones");
 
   useEffect(() => {
-    if (!isReady || !isAuthenticated || usuario?.rol !== "ADMINISTRADOR" || !token) return;
+    if (!token) return;
 
     let activo = true;
     void getHistorial(token)
@@ -50,7 +45,7 @@ const Notifications = () => {
     return () => {
       activo = false;
     };
-  }, [isReady, isAuthenticated, usuario?.rol, token]);
+  }, [token]);
 
   const enviar = async (evento: SubmitEvent<HTMLFormElement>) => {
     evento.preventDefault();
@@ -84,38 +79,6 @@ const Notifications = () => {
       setEnviando(false);
     }
   };
-
-  if (!isReady) {
-    return (
-      <main id="contenido" className={styles.pagina}>
-        <p className={styles.estado} role="status">Verificando la sesión…</p>
-      </main>
-    );
-  }
-
-  if (!isAuthenticated || !token) {
-    return (
-      <main id="contenido" className={styles.pagina}>
-        <section className={styles.acceso} aria-labelledby="tituloAcceso">
-          <h1 id="tituloAcceso">Inicia sesión para continuar</h1>
-          <p>El panel de notificaciones está disponible solo para administradores.</p>
-          <Link className={styles.enlace} href="/login">Ir a iniciar sesión</Link>
-        </section>
-      </main>
-    );
-  }
-
-  if (usuario?.rol !== "ADMINISTRADOR") {
-    return (
-      <main id="contenido" className={styles.pagina}>
-        <section className={styles.acceso} aria-labelledby="tituloAcceso">
-          <h1 id="tituloAcceso">Acceso denegado</h1>
-          <p>No tienes permisos para administrar las notificaciones.</p>
-          <Link className={styles.enlace} href="/">Volver al inicio</Link>
-        </section>
-      </main>
-    );
-  }
 
   return (
     <main id="contenido" className={styles.pagina}>
@@ -207,7 +170,7 @@ const Notifications = () => {
                 {historial.map((item) => (
                   <li
                     key={item.id}
-                    className="p-4 bg-[var(--color-superficie)] border border-[color:var(--color-borde)] rounded-[var(--radio-md)]"
+                    className="p-4 [overflow-wrap:anywhere] bg-[var(--color-superficie)] border border-[color:var(--color-borde)] rounded-[var(--radio-md)]"
                   >
                     <h3 className="text-base font-bold">{item.titulo}</h3>
                     <p className="mt-1 text-[0.9rem] leading-normal text-[var(--color-texto)]">{item.cuerpo}</p>

@@ -2,7 +2,6 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import Logo from "../src/components/atoms/Logo";
 import Alerta from "../src/components/molecules/Alerta";
-import Card from "../src/components/molecules/Card";
 import Footer from "../src/components/organisms/Footer";
 
 // Componentes estilizados con utilidades de Tailwind (sin CSS Module): se prueba el
@@ -23,27 +22,6 @@ describe("Componentes con Tailwind", () => {
     expect(aviso).toHaveTextContent("Te enviamos otro código");
     expect(aviso).toHaveClass("text-[var(--color-exito)]");
     expect(aviso).not.toHaveClass("text-[var(--color-error)]");
-  });
-
-  it("Card muestra encabezado, cuerpo y pie", () => {
-    render(
-      <Card title="Alfabetización digital" subtitle="UV 01" footer={<button type="button">Inscribirme</button>}>
-        <p>Curso de 8 semanas</p>
-      </Card>,
-    );
-
-    expect(screen.getByRole("heading", { name: "Alfabetización digital" })).toBeInTheDocument();
-    expect(screen.getByText("UV 01")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Inscribirme" })).toBeInTheDocument();
-    // Con encabezado, el cuerpo se acerca a él (pt-1)
-    expect(screen.getByText("Curso de 8 semanas").parentElement).toHaveClass("pt-1");
-  });
-
-  it("Card sin encabezado ni pie solo renderiza el cuerpo", () => {
-    render(<Card><p>Solo cuerpo</p></Card>);
-
-    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
-    expect(screen.getByText("Solo cuerpo").parentElement).not.toHaveClass("pt-1");
   });
 
   it("Logo cambia a texto blanco en su versión clara", () => {
