@@ -83,7 +83,7 @@ El repositorio debe incluir un directorio `/docs` con los siguientes archivos:
 #### C. Calidad de Software (Testing)
 
 * **Unit Tests:** Pruebas unitarias implementadas (enfocadas en lógica de negocio / ViewModels / Repositorios).
-* **Cobertura de Código (Code Coverage):** Mínimo **30% de cobertura** verificable mediante reporte de herramientas de testing (ej. JaCoCo).
+* **Cobertura de Código (Code Coverage):** Mínimo **30% de cobertura** verificable mediante reporte de herramientas de testing (ej. JaCoCo) según la guía original; este proyecto lo supera con umbral propio del **80%** en los tres repositorios.
 
 ---
 

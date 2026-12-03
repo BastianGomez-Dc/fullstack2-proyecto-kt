@@ -56,7 +56,7 @@ fs2-react-app/
 
 - Los tests unitarios de API/auth están en `tests/*.test.ts` con entorno `node` y `fetch` simulado.
 - Los tests de componentes están en `tests/*.test.tsx` con jsdom + React Testing Library y mocks controlados (sin red/Cognito real).
-- `npm run test:coverage` escribe `text`, `json-summary` y `lcov` en `coverage/` con umbral global 50%.
+- `npm run test:coverage` escribe `text`, `json-summary` y `lcov` en `coverage/` con umbral global 80% en las cuatro métricas.
 
 ## Cómo iniciar el proyecto (clon fresco)
 

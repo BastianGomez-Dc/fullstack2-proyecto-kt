@@ -49,7 +49,7 @@ Cada curso tiene sesiones (eventos) con fecha, cupos y **lugar**: latitud, longi
 ## Verificación
 
 ```bash
-npm test       # 143 pruebas aprobadas en el corte vigente (84 antes de las sesiones; 20 en el corte original de esta guía)
+npm test       # 177 pruebas aprobadas en el corte vigente (84 antes de las sesiones; 20 en el corte original de esta guía)
 npm run build  # TypeScript y build de producción correctos
 npm run lint   # sin errores
 ```

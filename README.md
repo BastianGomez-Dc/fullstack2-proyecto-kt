@@ -28,7 +28,7 @@ En desarrollo, `vite.config.ts` redirige `/api` a `http://localhost:8080` (backe
 | `npm run preview` | Previsualiza el build |
 | `npm run lint` | Linter (`oxlint`) |
 | `npm test` | Pruebas con Vitest (`vitest run`: API/auth + RTL) |
-| `npm run test:coverage` | Vitest + cobertura V8 (`coverage/`, umbral global 50% en líneas, sentencias, funciones y ramas) |
+| `npm run test:coverage` | Vitest + cobertura V8 (`coverage/`, umbral global 80% en líneas, sentencias, funciones y ramas) |
 
 ## Estructura
 
