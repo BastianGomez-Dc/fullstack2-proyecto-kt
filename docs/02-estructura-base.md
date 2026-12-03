@@ -9,7 +9,7 @@ fs2-react-app/
   index.html                    # entry HTML (título, favicon, fuentes, /src/main.tsx)
   package.json                  # scripts + dependencias
   vite.config.ts                # plugin React + Tailwind, base '/' y proxy /api → :8080
-  vitest.config.ts              # jsdom, setup, cobertura V8 y umbral 50%
+  vitest.config.ts              # jsdom, setup, cobertura V8 y umbral 80% en las cuatro métricas
   public/
     favicon.svg
   src/

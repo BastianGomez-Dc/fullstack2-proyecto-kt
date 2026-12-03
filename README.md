@@ -96,8 +96,8 @@ Registro, confirmación y reenvío **sí pasan por el backend** (`POST /api/auth
 ## Tests y cobertura
 
 ```bash
-npm test               # 168 pruebas en 27 archivos: API/auth/utils + RTL (componentes, páginas, guard y rutas, AuthContext, sesiones con mapa simulado)
-npm run test:coverage  # V8: 82,79% líneas / 81,19% sentencias / 81,9% funciones / 78,45% ramas (umbral 50% en las cuatro)
+npm test               # 177 pruebas en 28 archivos: API/auth/utils + RTL (componentes, páginas, guard y rutas, AuthContext, registro, sesiones con mapa simulado)
+npm run test:coverage  # V8: 95,19% líneas / 93,58% sentencias / 90,7% funciones / 89,97% ramas (umbral 80% en las cuatro)
 ```
 
 Los tests de API usan `fetch` simulado y los de componentes jsdom con mocks controlados: **no hay red ni Cognito real**. El reporte queda en `coverage/` (`lcov-report/index.html`, `coverage-summary.json`, `lcov.info`).

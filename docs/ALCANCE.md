@@ -35,7 +35,7 @@
 | RNF-03 | Token de acceso enviado como `Authorization: Bearer` | Implementado | `api/client.ts`; verificado en tests de API |
 | RNF-04 | El front no decide el rol de registro; roles desde `cognito:groups` | Implementado | `registro.ts` sin rol; `usuarioDesdeClaims` en `cognito.ts` |
 | RNF-05 | Errores y mensajes en español, accesibilidad básica (roles ARIA, foco, `saltar-contenido`) | Implementado | Componentes y estados de carga/error; tests RTL |
-| RNF-06 | Pruebas unitarias + cobertura mínima 30% (el proyecto exige 50%) | Implementado | Vitest + RTL + V8: 168 pruebas, 82,79% líneas (umbral 50 en 4 métricas). `coverage/` con text/json-summary/lcov |
+| RNF-06 | Pruebas unitarias + cobertura mínima 80% | Implementado | Vitest + RTL + V8: 177 pruebas, 95,19% líneas / 89,97% ramas (umbral 80 en 4 métricas). `coverage/` con text/json-summary/lcov |
 | RNF-07 | CI ejecuta pruebas/cobertura y publica artifact | Implementado | `.github/workflows/deploy.yml` (job `build`, sin tocar `deploy`) |
 | RNF-08 | Estilos con CSS Modules y tokens; Tailwind en componentes seleccionados | Implementado | Atomic Design en `components/*`. Tailwind v4 (theme + utilities, sin preflight) en `Logo`, `Alerta`, `Card`, `Footer`, `RequireAuth`, `NotFound` y la lista del historial; el reset de elementos va en `@layer base`. El resto con CSS Modules (ver `ARQUITECTURA.md`) |
 | RNF-09 | Sin secretos en el repo | Implementado | IDs de pool/client son configuración pública presente en `cognito.ts`; `.gitignore` excluye `*.pem`, `*.local`, `coverage` |
