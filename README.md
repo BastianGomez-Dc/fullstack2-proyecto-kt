@@ -108,6 +108,14 @@ Los tests de API usan `fetch` simulado y los de componentes jsdom con mocks cont
 
 **GitHub Pages (alternativa):** cada push a `main` ejecuta el workflow `.github/workflows/deploy.yml`: instala dependencias, corre `npm run test:coverage`, publica el artifact `coverage-report`, compila con `npm run build -- --base=/fullstack2-proyecto-kt/`, agrega `404.html` como fallback SPA y despliega a GitHub Pages. Requiere **Settings > Pages > Source: GitHub Actions** una sola vez. Detalle y errores comunes en [`docs/05-github-pages.md`](./docs/05-github-pages.md).
 
+## Nuevas funcionalidades (iteración Bastian)
+
+- **Mapa interactivo** con `leaflet`/`react-leaflet` (`MapaLeaflet.tsx`).
+- **Sesiones de cursos con ubicación** en mapa (visualización geográfica de eventos).
+- **Web 100 % responsive** (adaptación móvil, tablet, desktop).
+- **Historial de notificaciones persistido** (`notificacion_historial` en backend).
+- **Proxy serverless** que reenvía `/api/*` a EC2 con body forwarding.
+
 ## URLs de producción
 
 - Front: https://fullstack2-proyecto-kt.vercel.app
