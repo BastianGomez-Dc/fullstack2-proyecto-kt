@@ -121,3 +121,7 @@ Los tests de API usan `fetch` simulado y los de componentes jsdom con mocks cont
 - Front: https://fullstack2-proyecto-kt.vercel.app
 - Back: https://syncpass.duckdns.org (EC2, Ubuntu 26.04, Spring Boot 4.1.1)
 - Proxy: Vercel serverless function reenvía `/api/*` → EC2
+
+## Flujo de ramas (GitFlow)
+
+`main` (producción) + `develop` + `feature/*` + `release/*` + `hotfix/*`; commits semánticos atómicos; **al final todo va a `main`** (`main == develop == origin/*`, working tree limpio). Sin secretos. Detalle: [`docs/GITFLOW.md`](docs/GITFLOW.md).
