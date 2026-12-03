@@ -14,8 +14,8 @@ export default defineConfig({
       include: ["src/**/*.{ts,tsx}"],
       reporter: ["text", "json-summary", "lcov"],
       reportsDirectory: "./coverage",
-      // Umbral global: la cobertura se mide sobre el código fuente real de src/.
-      thresholds: { lines: 50, statements: 50, functions: 50, branches: 50 },
+      // Umbral global 80 % (mínimo exigido): se mide sobre el código fuente real de src/.
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
     },
   },
 });
