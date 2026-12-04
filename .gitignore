@@ -9,3 +9,5 @@ coverage
 
 # Llaves privadas
 *.pem
+.vercel
+.env*
