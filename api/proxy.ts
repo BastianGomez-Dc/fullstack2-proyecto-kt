@@ -2,7 +2,8 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 
 // Backend en AWS EC2. Sin dominio DuckDNS; usa `BACKEND_URL` en Vercel.
 // Fallback EC2 directo; requiere nginx `server_name` correcto y puerto 80/443 abierto.
-const BACKEND = process.env.BACKEND_URL ?? "http://34.239.68.146";
+// Backend en EC2 (Elastic IP). No DuckDNS. Se puede sobreescribir solo con BACKEND_URL explícito.
+const BACKEND = "http://34.239.68.146";
 
 export const config = {
   api: {
