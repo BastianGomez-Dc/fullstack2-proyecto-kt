@@ -55,12 +55,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // El path viene del query param "path" (configurado en vercel.json rewrite)
   const pathParam = req.query.path;
   const path = Array.isArray(pathParam) ? pathParam.join("/") : (pathParam || "");
-  const query = req.url?.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+  // Quitar el `path` que Vercel agrega por el rewrite; conservar el resto de query.
+  const params = new URLSearchParams(req.url?.includes("?") ? req.url.slice(req.url.indexOf("?") + 1) : "");
+  params.delete("path");
+  const query = params.toString() ? `?${params.toString()}` : "";
   const url = `${BACKEND}/api/${path}${query}`;
 
   const headers: Record<string, string> = {};
   for (const [k, v] of Object.entries(req.headers)) {
-    if (v && !["host", "connection", "content-length", "transfer-encoding"].includes(k.toLowerCase())) {
+    // Node fetch (undici) no soporta `Expect`; no reenviarlo. Tampoco reenviar longitud original.
+    if (v && !["host", "connection", "content-length", "transfer-encoding", "expect"].includes(k.toLowerCase())) {
       headers[k] = Array.isArray(v) ? v.join(", ") : v;
     }
   }
