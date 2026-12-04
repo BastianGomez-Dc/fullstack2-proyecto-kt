@@ -89,7 +89,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     });
     res.send(text);
-  } catch {
+  } catch (error) {
+    // Sin body, sin Authorization, sin contraseña, sin token. Solo diagnóstico de fetch.
+    console.error("[api/...path] fetch failed", {
+      url,
+      method: req.method,
+      errorName: error instanceof Error ? error.name : "Unknown",
+      errorMessage: error instanceof Error ? error.message : String(error),
+      errorCause:
+        error instanceof Error ? String((error as Error & { cause?: unknown }).cause ?? "") : "",
+      stack: error instanceof Error ? error.stack : "",
+    });
     res.status(502).json({ error: "No se pudo contactar al backend." });
   }
 }
