@@ -58,9 +58,9 @@ describe("App (render básico)", () => {
     render(<App />);
 
     // La página de login se descarga aparte (lazy) e importa Amplify: puede tardar más de 1 s en jsdom
-    expect(await screen.findByRole("heading", { name: /hola de nuevo/i }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /hola de nuevo/i }, { timeout: 8000 })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/login");
-  });
+  }, 10000);
 
   it("protege /notifications por rol: un voluntario ve «Acceso denegado»", async () => {
     mocks.useAuth.mockReturnValue(conRol("VOLUNTARIO"));

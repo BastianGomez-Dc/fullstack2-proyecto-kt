@@ -1,8 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
-// Backend en AWS EC2. Sin dominio DuckDNS; usa `BACKEND_URL` en Vercel.
-// Fallback EC2 directo; requiere nginx `server_name` correcto y puerto 80/443 abierto.
-// Backend en EC2 (Elastic IP). No DuckDNS. Se puede sobreescribir solo con BACKEND_URL explícito.
+// Backend en AWS EC2 (Elastic IP). Sin dominio DuckDNS ni dominio de Vercel como backend.
 const BACKEND = "http://34.239.68.146";
 
 export const config = {
@@ -12,11 +10,45 @@ export const config = {
 };
 
 async function readRawBody(req: VercelRequest): Promise<Buffer> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  // Vercel puede exponer el body ya leído aunque `bodyParser` esté en false.
+  const body = (req as { body?: unknown }).body;
+  if (body != null) {
+    if (Buffer.isBuffer(body)) return body;
+    if (typeof body === "string") return Buffer.from(body);
+    return Buffer.from(JSON.stringify(body));
   }
-  return Buffer.concat(chunks);
+
+  const stream = req as unknown as {
+    readableEnded?: boolean;
+    readable?: boolean;
+  };
+  // Si el stream ya terminó o no hay stream legible, no esperar `for await`.
+  if (stream.readableEnded || stream.readable === false) {
+    return Buffer.alloc(0);
+  }
+
+  const chunks: Buffer[] = [];
+  const read = (async () => {
+    try {
+      for await (const chunk of req as AsyncIterable<Uint8Array | string>) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+    } catch {
+      // Body incompleto: enviar lo que llegó en vez de colgar la función.
+    }
+    return Buffer.concat(chunks);
+  })();
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<Buffer>((resolve) => {
+    timer = setTimeout(() => resolve(Buffer.concat(chunks)), 5_000);
+  });
+
+  try {
+    return await Promise.race([read, timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
